@@ -9,38 +9,45 @@
    ------------------------------------------------------------------------- */
 :root {
   /* Core brand */
-  --background: #f7f3ea;
-  --surface: #ffffff;
-  --surface-muted: #ede6d8;
-  --foreground: #231214;
-  --foreground-muted: #685456;
-  --primary: #7a1827;
-  --primary-foreground: #ffffff;
-  --secondary: #4e6b4f;
-  --secondary-foreground: #ffffff;
-  --accent: #4e6b4f;
-  --accent-foreground: #ffffff;
-  --border: #dcd2c2;
-  --border-strong: #c8b9a3;
-  --success: #3c6e40;
-  --warning: #955e12;
+  --background: #fbf7f2;
+  --surface: #fffdfb;
+  --surface-muted: #f3e9e1;
+  --foreground: #28191b;
+  --foreground-muted: #755e5d;
+  --primary: #941b37;
+  --primary-foreground: #fffaf8;
+  --secondary: #7a625b;
+  --secondary-foreground: #fffaf8;
+  --accent: #b77a26;
+  --accent-foreground: #2d1d13;
+  --border: #eadbd2;
+  --border-strong: #ddc8be;
+  --success: #4d8052;
+  --warning: #b47720;
   --destructive: #b42318;
-  --focus-ring: #7a1827;
+  --focus-ring: #941b37;
 
   /* Glass (light) */
-  --glass-bg: rgba(255, 255, 255, 0.58);
-  --glass-bg-strong: rgba(255, 255, 255, 0.76);
-  --glass-border: rgba(255, 255, 255, 0.62);
-  --glass-border-soft: rgba(122, 24, 39, 0.08);
-  --glass-shadow: 0 12px 32px rgba(55, 35, 28, 0.08);
-  --glass-shadow-strong: 0 18px 40px rgba(55, 35, 28, 0.12);
-  --glass-blur: 18px;
+  --glass-bg: rgba(255, 253, 250, 0.7);
+  --glass-bg-strong: rgba(255, 252, 248, 0.88);
+  --glass-border: rgba(255, 255, 255, 0.78);
+  --glass-border-soft: rgba(148, 27, 55, 0.1);
+  --glass-shadow: 0 16px 38px rgba(93, 50, 39, 0.1);
+  --glass-shadow-strong: 0 20px 48px rgba(93, 50, 39, 0.14);
+  --glass-blur: 20px;
   --glass-blur-strong: 28px;
 
+  /* Reference UI accents */
+  --hero-gradient-start: #a92a48;
+  --hero-gradient-end: #741126;
+  --hero-highlight: rgba(255, 238, 231, 0.28);
+  --active-surface: color-mix(in srgb, var(--primary) 11%, var(--surface));
+  --button-shadow: 0 10px 22px color-mix(in srgb, var(--primary) 22%, transparent);
+
   /* Background ambient glows */
-  --ambient-ivory: rgba(247, 243, 234, 0);
-  --ambient-burgundy: rgba(122, 24, 39, 0.06);
-  --ambient-sage: rgba(78, 107, 79, 0.05);
+  --ambient-ivory: rgba(251, 247, 242, 0);
+  --ambient-burgundy: rgba(148, 27, 55, 0.07);
+  --ambient-sage: rgba(183, 122, 38, 0.04);
 
   /* Shadows (layered) */
   --shadow-sm: 0 2px 8px rgba(55, 35, 28, 0.06);
@@ -80,18 +87,18 @@
   --surface-muted: #281b1f;
   --foreground: #f5ede0;
   --foreground-muted: #b6a2a5;
-  --primary: #d95d6f;
+  --primary: #e56d80;
   --primary-foreground: #140d0f;
   --secondary: #6d946f;
   --secondary-foreground: #140d0f;
-  --accent: #6d946f;
+  --accent: #d6a04e;
   --accent-foreground: #140d0f;
   --border: #3e282d;
   --border-strong: #5a3a40;
   --success: #70b475;
   --warning: #e9b657;
   --destructive: #ff8d85;
-  --focus-ring: #d95d6f;
+  --focus-ring: #e56d80;
 
   --glass-bg: rgba(39, 27, 31, 0.68);
   --glass-bg-strong: rgba(45, 31, 36, 0.82);
@@ -102,9 +109,15 @@
   --glass-blur: 18px;
   --glass-blur-strong: 28px;
 
+  --hero-gradient-start: #c34d65;
+  --hero-gradient-end: #7c2030;
+  --hero-highlight: rgba(255, 228, 221, 0.18);
+  --active-surface: color-mix(in srgb, var(--primary) 18%, var(--surface));
+  --button-shadow: 0 10px 22px color-mix(in srgb, var(--primary) 26%, transparent);
+
   --ambient-ivory: rgba(19, 14, 16, 0);
-  --ambient-burgundy: rgba(217, 93, 111, 0.08);
-  --ambient-sage: rgba(109, 148, 111, 0.06);
+  --ambient-burgundy: rgba(229, 109, 128, 0.1);
+  --ambient-sage: rgba(214, 160, 78, 0.07);
 
   --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.4);
@@ -1830,6 +1843,298 @@ html, body { overflow-x: hidden; }
 /* -------------------------------------------------------------------------
    21. Reduced motion
    ------------------------------------------------------------------------- */
+
+/* -------------------------------------------------------------------------
+   20b. Reference UI refresh — warm burgundy glass
+   ------------------------------------------------------------------------- */
+.topbar {
+  padding: 8px 10px;
+  margin-bottom: 20px;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--glass-bg-strong) 72%, transparent);
+  border-color: var(--glass-border);
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--foreground) 6%, transparent);
+}
+
+.brand {
+  gap: 12px;
+  color: var(--foreground);
+  font-size: clamp(1.2rem, 3vw, 1.45rem);
+  letter-spacing: -0.03em;
+}
+
+.brand-mark {
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
+  border: 1px solid color-mix(in srgb, var(--primary) 12%, var(--glass-border));
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--primary) 18%, transparent);
+}
+
+.notification-inbox-trigger {
+  width: 48px;
+  height: 48px;
+  border-color: var(--glass-border);
+  background: var(--glass-bg-strong);
+  box-shadow: var(--glass-shadow);
+}
+
+.notification-inbox-trigger:hover,
+.notification-inbox-trigger[aria-expanded="true"] {
+  background: var(--active-surface);
+  color: var(--primary);
+}
+
+.notification-inbox-badge {
+  inset-block-start: -3px;
+  inset-inline-end: -3px;
+  min-width: 20px;
+  height: 20px;
+  background: var(--primary);
+  border-color: var(--background);
+}
+
+.hero { gap: 18px; margin-top: 4px; }
+
+@media (min-width: 880px) {
+  .hero { grid-template-columns: minmax(0, 1fr); }
+}
+
+.next-card {
+  min-height: 238px;
+  padding: 28px 26px 30px;
+  border-radius: 28px;
+  background: linear-gradient(135deg, var(--hero-gradient-start) 0%, var(--hero-gradient-end) 100%);
+  box-shadow: 0 20px 42px color-mix(in srgb, var(--primary) 24%, transparent);
+}
+
+.next-card::before {
+  background:
+    radial-gradient(90% 120% at 10% 110%, var(--hero-highlight), transparent 62%),
+    radial-gradient(70% 100% at 100% 0%, color-mix(in srgb, var(--surface) 19%, transparent), transparent 58%);
+  opacity: 0.9;
+}
+
+.next-card::after {
+  content: "";
+  position: absolute;
+  inset: auto -8% -34% -8%;
+  height: 58%;
+  border-radius: 50% 50% 0 0;
+  border-top: 1px solid color-mix(in srgb, var(--surface) 22%, transparent);
+  background: linear-gradient(145deg, transparent 8%, color-mix(in srgb, var(--surface) 8%, transparent) 48%, transparent 82%);
+  transform: rotate(-5deg);
+  pointer-events: none;
+}
+
+.next-card .eyebrow {
+  margin: 0;
+  font-size: 1rem;
+  letter-spacing: 0;
+}
+
+.next-card h2 {
+  margin: 0;
+  max-width: 18ch;
+  font-size: clamp(1.65rem, 5vw, 2.3rem);
+  line-height: 1.28;
+  letter-spacing: -0.03em;
+}
+
+.next-card .hero-next-preview,
+.next-card .muted { font-size: 1rem; line-height: 1.7; }
+
+.card,
+.session-card,
+.next-day-card,
+.free-time-card,
+.daily-summary-item,
+.calendar-shell,
+.settings-group,
+.profile-card {
+  border-radius: 26px;
+  border-color: var(--glass-border);
+  background: var(--glass-bg-strong);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(var(--glass-blur)) saturate(145%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(145%);
+}
+
+.daily-summary { gap: 12px; margin-top: 16px; }
+.daily-summary-item { padding: 14px 12px; }
+.daily-summary-value { color: var(--primary); font-size: 1rem; }
+
+.next-day-card,
+.free-time-card { padding: 20px; }
+
+.section-head { margin: 30px 0 14px; }
+.section-head h1,
+.section-head h2,
+.settings-shell > h1,
+.calendar-shell + .section-head h2 { letter-spacing: -0.035em; }
+
+.button {
+  min-height: 48px;
+  padding: 12px 22px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(135deg, var(--hero-gradient-start), var(--hero-gradient-end));
+  box-shadow: var(--button-shadow);
+}
+
+.button.secondary {
+  background: var(--glass-bg-strong);
+  border-color: var(--border-strong);
+  color: var(--primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.button.secondary:hover { background: var(--active-surface); color: var(--primary); }
+
+.session-card {
+  padding: 18px 20px;
+  border-radius: 24px;
+}
+
+.session-card:hover { transform: translateY(-2px); box-shadow: var(--glass-shadow-strong); }
+.session-card h3 { font-size: 1.08rem; letter-spacing: -0.015em; }
+.session-card .time-block .start { color: var(--primary); font-size: 1.12rem; }
+
+.kind,
+.badge,
+.session-status-badge { border-radius: var(--radius-pill); }
+
+.kind {
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+  color: var(--primary);
+  border-color: color-mix(in srgb, var(--primary) 18%, transparent);
+}
+.kind.lab {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+.tabs {
+  gap: 4px;
+  padding: 6px;
+  margin: 18px 0 20px;
+  border-radius: 26px;
+  background: var(--glass-bg-strong);
+  box-shadow: var(--glass-shadow);
+}
+
+.tabs button {
+  min-height: 46px;
+  padding-inline: 18px;
+  font-weight: 600;
+}
+
+.tabs button[aria-selected="true"] {
+  background: linear-gradient(135deg, var(--hero-gradient-start), var(--hero-gradient-end));
+  box-shadow: var(--button-shadow);
+}
+
+.schedule-day-summary {
+  border-radius: 20px;
+  padding: 12px 16px;
+  background: color-mix(in srgb, var(--primary) 5%, var(--glass-bg-strong));
+}
+
+.today-btn { min-height: 44px; border-radius: var(--radius-pill); color: var(--primary); }
+
+.calendar-shell { padding: 20px; }
+.calendar-header { margin-bottom: 18px; }
+.calendar-header h2 { color: var(--primary); font-size: 1.2rem; font-weight: 700; }
+.month { gap: 8px; }
+.week-headers { gap: 8px; margin-bottom: 8px; }
+.day-cell {
+  min-height: 70px;
+  padding: 8px 10px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--surface) 68%, transparent);
+}
+.day-cell.has-session { background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.day-cell.selected {
+  outline: 2px solid var(--primary);
+  background: color-mix(in srgb, var(--primary) 9%, var(--surface));
+}
+.day-cell.today { border-color: var(--accent); }
+
+.profile-card {
+  margin-bottom: 20px;
+  padding: 20px;
+  border-color: color-mix(in srgb, var(--surface) 42%, transparent);
+  background: linear-gradient(135deg, var(--hero-gradient-start), var(--hero-gradient-end));
+  box-shadow: 0 20px 42px color-mix(in srgb, var(--primary) 22%, transparent);
+}
+.profile-card .avatar {
+  width: 58px;
+  height: 58px;
+  border-radius: 20px;
+  background: var(--glass-bg-strong);
+  color: var(--primary);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--foreground) 16%, transparent);
+}
+.profile-card .body h2,
+.profile-card .body p,
+.profile-card .body .meta { color: var(--primary-foreground); }
+.profile-card .body h2 { font-size: 1.18rem; }
+
+.settings-group { margin-bottom: 16px; }
+.settings-group h3 { padding: 16px 20px 10px; color: var(--primary); letter-spacing: 0; text-transform: none; font-size: 0.92rem; }
+.settings-row { min-height: 66px; padding: 14px 18px; }
+.settings-row .row-icon { width: 38px; height: 38px; border-radius: 14px; background: color-mix(in srgb, var(--primary) 9%, var(--surface)); }
+.settings-row .row-body h2 { font-size: 1rem; }
+
+.bottom-nav {
+  height: 74px;
+  right: 14px;
+  left: 14px;
+  bottom: calc(12px + var(--safe-bottom));
+  padding: 7px;
+  border-radius: 28px;
+  box-shadow: 0 18px 42px color-mix(in srgb, var(--foreground) 13%, transparent);
+}
+
+.bottom-nav-glass-thumb {
+  top: 7px;
+  bottom: 7px;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--primary) 10%, var(--surface));
+  border-color: color-mix(in srgb, var(--primary) 16%, var(--glass-border));
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--primary) 14%, transparent);
+}
+
+.bottom-nav a { min-height: 48px; font-size: 0.78rem; gap: 4px; }
+.bottom-nav a[aria-current="page"] { color: var(--primary); }
+.bottom-nav a svg { width: 20px; height: 20px; }
+
+@media (max-width: 700px) {
+  .app { padding-inline: 14px; }
+  .topbar {
+    margin-bottom: 16px;
+    padding: 2px 0 8px;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .brand-mark { width: 46px; height: 46px; border-radius: 16px; }
+  .next-card { min-height: 230px; padding: 25px 22px 28px; }
+  .next-card h2 { font-size: clamp(1.55rem, 7vw, 2rem); }
+  .next-card .row { align-items: flex-start; }
+  .section-head { margin-top: 24px; }
+  .session-card { padding: 16px; }
+  .calendar-shell { padding: 14px; }
+  .calendar-header { flex-wrap: wrap; }
+  .calendar-header h2 { order: -1; width: 100%; text-align: center; }
+  .calendar-header .button { flex: 1; min-width: 0; padding-inline: 12px; font-size: 0.82rem; }
+  .day-cell { min-height: 58px; padding: 6px; border-radius: 15px; }
+  .profile-card { border-radius: 24px; }
+  .settings-row { min-height: 64px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.001ms !important;
