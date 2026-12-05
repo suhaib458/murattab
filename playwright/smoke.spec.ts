@@ -9,6 +9,24 @@ async function dismissSplashIfVisible(page: import("@playwright/test").Page) {
   }
 }
 
+async function completeFirstRunNotificationGate(page: import("@playwright/test").Page) {
+  const prompt = page.getByRole("dialog", { name: "فعّل تذكيرات المحاضرات" });
+  await expect(prompt).toBeVisible({ timeout: 8000 });
+  await expect(page.getByRole("dialog", { name: "محاضرتك القادمة" })).toHaveCount(0);
+  const fallback = prompt.getByRole("button", { name: "المتابعة بدون إشعارات" });
+  if (await fallback.waitFor({ state: "visible", timeout: 5000 }).then(() => true).catch(() => false)) {
+    await fallback.click();
+  } else {
+    const enable = prompt.getByRole("button", { name: "تفعيل الإشعارات" });
+    await expect(enable).toBeEnabled({ timeout: 5000 });
+    await enable.click();
+    if (await fallback.waitFor({ state: "visible", timeout: 5000 }).then(() => true).catch(() => false)) {
+      await fallback.click();
+    }
+  }
+  await expect(prompt).toBeHidden({ timeout: 8000 });
+}
+
 test("شاشة البداية تنتهي تلقائيًا أو عند النقر على تخطي", async ({ page, isMobile }) => {
   await page.goto("/");
   const splash = page.getByRole("dialog", { name: "شاشة بدء مرتب" });
@@ -156,8 +174,9 @@ test("onboarding ثم إضافة مادة وتعديلها وحذفها", async 
 
   await page.getByRole("button", { name: "ابدأ مع مرتب" }).click();
 
-  // Phase 3.5C: the interactive first-run tour opens automatically once
-  // onboarding finishes. The new-card on Home is its first target.
+  await completeFirstRunNotificationGate(page);
+
+  // The interactive first-run tour opens only after the notification gate.
   const tour = page.getByRole("dialog", { name: "محاضرتك القادمة" });
   await expect(tour).toBeVisible({ timeout: 8000 });
   await page.getByRole("button", { name: "التالي", exact: true }).click();
@@ -294,6 +313,7 @@ test("الوضع الداكن والبيانات يبقيان بعد إعادة 
   await page.getByRole("combobox", { name: "الكلية", exact: true }).selectOption({ label: "كلية الأعمال" });
   await page.getByRole("combobox", { name: "التخصص", exact: true }).selectOption({ label: "إدارة الأعمال" });
   await page.getByRole("button", { name: "ابدأ مع مرتب" }).click();
+  await completeFirstRunNotificationGate(page);
   const tour = page.getByRole("dialog", { name: "محاضرتك القادمة" });
   await expect(tour).toBeVisible({ timeout: 8000 });
   await page.keyboard.press("Escape");
@@ -1045,6 +1065,7 @@ test.describe("Phase 4.2.2: Hard-Reload Existing User Theme Fallback (without mu
 
     // Submit form
     await page.getByRole("button", { name: "ابدأ مع مرتب" }).click();
+    await completeFirstRunNotificationGate(page);
 
     // Verify Onboarding completes and main app shell / guided tour on Home opens
     await expect(page.getByRole("dialog", { name: "محاضرتك القادمة" })).toBeVisible({ timeout: 8000 });

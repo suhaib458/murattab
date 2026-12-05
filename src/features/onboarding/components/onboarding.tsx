@@ -87,6 +87,7 @@ export function Onboarding({
               guideSeen: true,
               completedGuideVersion: null,
               guideAutoTrigger: true,
+              pushOnboardingPending: true,
               schemaVersion: 1
             },
             term

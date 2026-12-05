@@ -24,6 +24,27 @@ async function dismissSplashIfVisible(page: import("@playwright/test").Page) {
   }
 }
 
+async function completeFirstRunNotificationGate(page: import("@playwright/test").Page) {
+  const prompt = page.getByRole("dialog", { name: "فعّل تذكيرات المحاضرات" });
+  await expect(prompt).toBeVisible({ timeout: 8000 });
+  await expect(page.getByRole("dialog", { name: "محاضرتك القادمة" })).toHaveCount(0);
+  const fallback = prompt.getByRole("button", { name: "المتابعة بدون إشعارات" });
+  const fallbackReady = await fallback.waitFor({ state: "visible", timeout: 5000 })
+    .then(() => true)
+    .catch(() => false);
+  if (fallbackReady) {
+    await fallback.click();
+  } else {
+    const enable = prompt.getByRole("button", { name: "تفعيل الإشعارات" });
+    await expect(enable).toBeEnabled({ timeout: 5000 });
+    await enable.click();
+    if (await fallback.waitFor({ state: "visible", timeout: 5000 }).then(() => true).catch(() => false)) {
+      await fallback.click();
+    }
+  }
+  await expect(prompt).toBeHidden({ timeout: 8000 });
+}
+
 async function seedOnboardedProfile(
   page: import("@playwright/test").Page,
   opts: { guideAutoTrigger?: boolean; completedGuideVersion?: number | null } = {}
@@ -82,8 +103,9 @@ test.describe("Phase 3.5C", () => {
     await page.getByRole("combobox", { name: "الكلية", exact: true }).selectOption({ label: "كلية تكنولوجيا المعلومات والاتصالات" });
     await page.getByRole("combobox", { name: "التخصص", exact: true }).selectOption({ label: "علم الحاسوب /الذكاء الاصطناعي وعلم البيانات" });
     await page.getByRole("button", { name: "ابدأ مع مرتب" }).click();
+    await completeFirstRunNotificationGate(page);
 
-    // The tour dialog opens on the new-card (next-class target).
+    // The tour opens only after the notification gate is completed.
     const tour1 = page.getByRole("dialog", { name: "محاضرتك القادمة" });
     await expect(tour1).toBeVisible({ timeout: 8000 });
     await expect(page.locator("text=الخطوة 1 من 6")).toBeVisible();
@@ -130,6 +152,7 @@ test.describe("Phase 3.5C", () => {
     await page.getByRole("combobox", { name: "الكلية", exact: true }).selectOption({ label: "كلية تكنولوجيا المعلومات والاتصالات" });
     await page.getByRole("combobox", { name: "التخصص", exact: true }).selectOption({ label: "علم الحاسوب /الذكاء الاصطناعي وعلم البيانات" });
     await page.getByRole("button", { name: "ابدأ مع مرتب" }).click();
+    await completeFirstRunNotificationGate(page);
 
     await expect(page.getByRole("dialog", { name: "محاضرتك القادمة" })).toBeVisible({ timeout: 8000 });
     await page.getByRole("button", { name: "تخطي الدليل" }).click();
@@ -259,6 +282,7 @@ test.describe("Phase 3.5C", () => {
     await page.getByRole("combobox", { name: "الكلية", exact: true }).selectOption({ label: "كلية تكنولوجيا المعلومات والاتصالات" });
     await page.getByRole("combobox", { name: "التخصص", exact: true }).selectOption({ label: "علم الحاسوب /الذكاء الاصطناعي وعلم البيانات" });
     await page.getByRole("button", { name: "ابدأ مع مرتب" }).click();
+    await completeFirstRunNotificationGate(page);
 
     for (const expected of [
       { num: 1, name: "محاضرتك القادمة" },

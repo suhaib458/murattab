@@ -21,11 +21,11 @@ function isStandaloneApp(): boolean {
 
 export function FirstRunPushPrompt({
   data,
-  onClose,
+  onComplete,
   notify
 }: {
   data: AppSnapshot;
-  onClose: () => void;
+  onComplete: () => Promise<void>;
   notify: (message: string) => void;
 }) {
   const [status, setStatus] = useState<PushStatus>("loading");
@@ -38,10 +38,10 @@ export function FirstRunPushPrompt({
     void getPushStatus()
       .then((next) => {
         setStatus(next);
-        if (next === "enabled") onClose();
+        if (next === "enabled") void onComplete();
       })
       .catch(() => setStatus("unavailable"));
-  }, [onClose]);
+  }, [onComplete]);
 
   const enable = async () => {
     setBusy(true);
@@ -49,13 +49,17 @@ export function FirstRunPushPrompt({
     try {
       await enablePushNotifications(data);
       notify("تم تفعيل إشعارات مرتب على هذا الجهاز.");
-      onClose();
+      await onComplete();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "تعذّر تفعيل الإشعارات.");
       setStatus(await getPushStatus().catch((): PushStatus => "unavailable"));
     } finally {
       setBusy(false);
     }
+  };
+
+  const continueWithoutNotifications = async () => {
+    await onComplete();
   };
 
   return (
@@ -69,6 +73,12 @@ export function FirstRunPushPrompt({
         {needsIosInstall && (
           <p className="muted">
             على iPhone لازم أولًا تضيف «مرتب» إلى الشاشة الرئيسية وتفتحه من الأيقونة، وبعدها تقدر تسمح بالإشعارات.
+          </p>
+        )}
+
+        {status === "unavailable" && (
+          <p className="muted">
+            خدمة الإشعارات غير متاحة حاليًا. يمكنك متابعة استخدام التطبيق وتفعيلها لاحقًا من الإعدادات.
           </p>
         )}
 
@@ -86,9 +96,11 @@ export function FirstRunPushPrompt({
               {busy ? "جارٍ التفعيل…" : status === "loading" ? "جارٍ التحقق…" : "تفعيل الإشعارات"}
             </button>
           )}
-          <button type="button" className="button ghost" onClick={onClose} disabled={busy}>
-            {needsIosInstall ? "حسنًا" : "لاحقًا"}
-          </button>
+          {(needsIosInstall || status === "denied" || status === "unsupported" || status === "unavailable") && (
+            <button type="button" className="button ghost" onClick={() => void continueWithoutNotifications()} disabled={busy}>
+              {needsIosInstall ? "تابع بعد التثبيت" : "المتابعة بدون إشعارات"}
+            </button>
+          )}
         </div>
       </div>
     </div>
