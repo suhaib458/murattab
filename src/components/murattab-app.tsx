@@ -73,9 +73,15 @@ export function MurattabApp({ children }: { children?: React.ReactNode } = {}) {
   const dismissSplash = useCallback(() => {
     setSplashFinished(true);
   }, []);
-  const dismissFirstRunPushPrompt = useCallback(() => {
+  const completeFirstRunPushPrompt = useCallback(async () => {
+    if (!data) return;
+    await repo.saveSettings({
+      ...data.settings,
+      pushOnboardingPending: false
+    });
     setShowFirstRunPushPrompt(false);
-  }, []);
+    await refresh();
+  }, [data, refresh]);
 
   // Auto-start the tour once per onboarding. Existing users who never set
   // `guideAutoTrigger` (because they onboarded before this patch) are NOT
@@ -213,6 +219,7 @@ export function MurattabApp({ children }: { children?: React.ReactNode } = {}) {
     if (!data.profile) return;
     if (showSplash) return;
     if (showFirstRunPushPrompt) return;
+    if (data.settings.pushOnboardingPending === true) return;
 
     const completed = data.settings.completedGuideVersion ?? null;
     if (data.settings.guideAutoTrigger === true && (completed == null || completed < CURRENT_GUIDE_VERSION)) {
@@ -581,10 +588,10 @@ export function MurattabApp({ children }: { children?: React.ReactNode } = {}) {
         />
       )}
 
-      {showFirstRunPushPrompt && data?.profile && (
+      {(showFirstRunPushPrompt || data?.settings.pushOnboardingPending === true) && data?.profile && (
         <FirstRunPushPrompt
           data={data}
-          onClose={dismissFirstRunPushPrompt}
+          onComplete={completeFirstRunPushPrompt}
           notify={setNotice}
         />
       )}

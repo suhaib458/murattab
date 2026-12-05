@@ -48,6 +48,23 @@ async function generateSyntheticSchedulePng(page: any): Promise<Buffer> {
   }).then((b64: string) => Buffer.from(b64, "base64"));
 }
 
+async function completeFirstRunNotificationGate(page: import("@playwright/test").Page) {
+  const prompt = page.getByRole("dialog", { name: "فعّل تذكيرات المحاضرات" });
+  await expect(prompt).toBeVisible({ timeout: 8000 });
+  const fallback = prompt.getByRole("button", { name: "المتابعة بدون إشعارات" });
+  if (await fallback.waitFor({ state: "visible", timeout: 5000 }).then(() => true).catch(() => false)) {
+    await fallback.click();
+  } else {
+    const enable = prompt.getByRole("button", { name: "تفعيل الإشعارات" });
+    await expect(enable).toBeEnabled({ timeout: 5000 });
+    await enable.click();
+    if (await fallback.waitFor({ state: "visible", timeout: 5000 }).then(() => true).catch(() => false)) {
+      await fallback.click();
+    }
+  }
+  await expect(prompt).toBeHidden({ timeout: 8000 });
+}
+
 test.describe("Smart Schedule Import - استيراد الجدول بالذكاء الاصطناعي والمحلي", () => {
   test.beforeEach(async ({ page, isMobile }) => {
     await page.goto("/");
@@ -71,6 +88,7 @@ test.describe("Smart Schedule Import - استيراد الجدول بالذكا�
       await page.getByRole("combobox", { name: "الكلية", exact: true }).selectOption({ label: "كلية تكنولوجيا المعلومات والاتصالات" });
       await page.getByRole("combobox", { name: "التخصص", exact: true }).selectOption({ label: "علم الحاسوب /الذكاء الاصطناعي وعلم البيانات" });
       await page.getByRole("button", { name: "ابدأ مع مرتب" }).click();
+      await completeFirstRunNotificationGate(page);
       const tour = page.getByRole("dialog", { name: "محاضرتك القادمة" });
       if (await tour.waitFor({ state: "visible", timeout: 4000 }).then(() => true).catch(() => false)) {
         await page.keyboard.press("Escape");

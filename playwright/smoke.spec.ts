@@ -9,6 +9,24 @@ async function dismissSplashIfVisible(page: import("@playwright/test").Page) {
   }
 }
 
+async function completeFirstRunNotificationGate(page: import("@playwright/test").Page) {
+  const prompt = page.getByRole("dialog", { name: "فعّل تذكيرات المحاضرات" });
+  await expect(prompt).toBeVisible({ timeout: 8000 });
+  await expect(page.getByRole("dialog", { name: "محاضرتك القادمة" })).toHaveCount(0);
+  const fallback = prompt.getByRole("button", { name: "المتابعة بدون إشعارات" });
+  if (await fallback.waitFor({ state: "visible", timeout: 5000 }).then(() => true).catch(() => false)) {
+    await fallback.click();
+  } else {
+    const enable = prompt.getByRole("button", { name: "تفعيل الإشعارات" });
+    await expect(enable).toBeEnabled({ timeout: 5000 });
+    await enable.click();
+    if (await fallback.waitFor({ state: "visible", timeout: 5000 }).then(() => true).catch(() => false)) {
+      await fallback.click();
+    }
+  }
+  await expect(prompt).toBeHidden({ timeout: 8000 });
+}
+
 test("شاشة البداية تنتهي تلقائيًا أو عند النقر على تخطي", async ({ page, isMobile }) => {
   await page.goto("/");
   const splash = page.getByRole("dialog", { name: "شاشة بدء مرتب" });
@@ -156,8 +174,9 @@ test("onboarding ثم إضافة مادة وتعديلها وحذفها", async 
 
   await page.getByRole("button", { name: "ابدأ مع مرتب" }).click();
 
-  // Phase 3.5C: the interactive first-run tour opens automatically once
-  // onboarding finishes. The new-card on Home is its first target.
+  await completeFirstRunNotificationGate(page);
+
+  // The interactive first-run tour opens only after the notification gate.
   const tour = page.getByRole("dialog", { name: "محاضرتك القادمة" });
   await expect(tour).toBeVisible({ timeout: 8000 });
   await page.getByRole("button", { name: "التالي", exact: true }).click();
@@ -255,7 +274,7 @@ test("تدفق التحديث غير المدمر: ملف شخصي قديم يح
           id: "4649c262-4d89-4dec-ae0b-ad8f3426d0ed",
           name: "الفصل الدراسي الأول 2026/2027",
           startsOn: "2026-10-11",
-          endsOn: "2027-01-07",
+          endsOn: "2027-01-14",
           isCurrent: true
         }
       ],
@@ -294,6 +313,7 @@ test("الوضع الداكن والبيانات يبقيان بعد إعادة 
   await page.getByRole("combobox", { name: "الكلية", exact: true }).selectOption({ label: "كلية الأعمال" });
   await page.getByRole("combobox", { name: "التخصص", exact: true }).selectOption({ label: "إدارة الأعمال" });
   await page.getByRole("button", { name: "ابدأ مع مرتب" }).click();
+  await completeFirstRunNotificationGate(page);
   const tour = page.getByRole("dialog", { name: "محاضرتك القادمة" });
   await expect(tour).toBeVisible({ timeout: 8000 });
   await page.keyboard.press("Escape");
@@ -335,7 +355,7 @@ test("Home لا يحوي بطاقة مقدمة أو نص «متصل» أو زر 
         createdAt: new Date().toISOString()
       },
       settings: { id: "settings", theme: "system", onboardingComplete: true, splashShown: true, activeTermId: termId, guideSeen: true, completedGuideVersion: 1, schemaVersion: 1 },
-      terms: [{ id: termId, name: "الفصل الدراسي الأول 2026/2027", startsOn: "2026-10-11", endsOn: "2027-01-07", isCurrent: true }],
+      terms: [{ id: termId, name: "الفصل الدراسي الأول 2026/2027", startsOn: "2026-10-11", endsOn: "2027-01-14", isCurrent: true }],
       courses: [],
       sessions: []
     };
@@ -381,7 +401,7 @@ test("الإعدادات تعرض بطاقة الطالب ومتغيرات ال�
         createdAt: new Date().toISOString()
       },
       settings: { id: "settings", theme: "system", onboardingComplete: true, splashShown: true, activeTermId: termId, guideSeen: true, completedGuideVersion: 1, schemaVersion: 1 },
-      terms: [{ id: termId, name: "الفصل الدراسي الأول 2026/2027", startsOn: "2026-10-11", endsOn: "2027-01-07", isCurrent: true }],
+      terms: [{ id: termId, name: "الفصل الدراسي الأول 2026/2027", startsOn: "2026-10-11", endsOn: "2027-01-14", isCurrent: true }],
       courses: [],
       sessions: []
     };
@@ -436,7 +456,7 @@ test("Phase 4.1: Home تعرض ذكاء اليوم (المحاضرة الحال�
         createdAt: new Date().toISOString()
       },
       settings: { id: "settings", theme: "system", onboardingComplete: true, splashShown: true, activeTermId: termId, guideSeen: true, completedGuideVersion: 1, schemaVersion: 1 },
-      terms: [{ id: termId, name: "الفصل الدراسي الأول 2026/2027", startsOn: "2026-10-11", endsOn: "2027-01-07", isCurrent: true }],
+      terms: [{ id: termId, name: "الفصل الدراسي الأول 2026/2027", startsOn: "2026-10-11", endsOn: "2027-01-14", isCurrent: true }],
       courses: [
         { id: courseId1, termId, name: "برمجة الويب", createdAt: "2026-10-11T00:00:00.000Z" },
         { id: courseId2, termId, name: "هياكل البيانات", createdAt: "2026-10-11T00:00:00.000Z" }
@@ -488,7 +508,7 @@ test("Phase 4.2: Schedule يعرض ذكاء اليوم (المحاضرة الح�
         createdAt: new Date().toISOString()
       },
       settings: { id: "settings", theme: "light", onboardingComplete: true, splashShown: true, activeTermId: termId, guideSeen: true, completedGuideVersion: 1, schemaVersion: 1 },
-      terms: [{ id: termId, name: "الفصل الدراسي الأول 2026/2027", startsOn: "2026-10-11", endsOn: "2027-01-07", isCurrent: true }],
+      terms: [{ id: termId, name: "الفصل الدراسي الأول 2026/2027", startsOn: "2026-10-11", endsOn: "2027-01-14", isCurrent: true }],
       courses: [
         { id: courseId1, termId, name: "برمجة الويب", createdAt: "2026-10-11T00:00:00.000Z", reminder: { enabled: false, minutesBefore: 15 } },
         { id: courseId2, termId, name: "هياكل البيانات", createdAt: "2026-10-11T00:00:00.000Z", reminder: { enabled: false, minutesBefore: 15 } },
@@ -566,7 +586,7 @@ test("Phase 4.2.1: Bottom navigation مستقر تمامًا والمظهر يع
         createdAt: new Date().toISOString()
       },
       settings: { id: "settings", theme: "light", onboardingComplete: true, splashShown: true, activeTermId: termId, guideSeen: true, completedGuideVersion: 1, schemaVersion: 1 },
-      terms: [{ id: termId, name: "الفصل الدراسي الأول 2026/2027", startsOn: "2026-10-11", endsOn: "2027-01-07", isCurrent: true }],
+      terms: [{ id: termId, name: "الفصل الدراسي الأول 2026/2027", startsOn: "2026-10-11", endsOn: "2027-01-14", isCurrent: true }],
       courses: [],
       sessions: []
     };
@@ -650,7 +670,7 @@ test.describe("Phase 4.2.2: Route & Theme Flash Elimination", () => {
         completedGuideVersion: 1,
         schemaVersion: 1
       },
-      terms: [{ id: termId, name: "الفصل الدراسي الأول 2026/2027", startsOn: "2026-10-11", endsOn: "2027-01-07", isCurrent: true }],
+      terms: [{ id: termId, name: "الفصل الدراسي الأول 2026/2027", startsOn: "2026-10-11", endsOn: "2027-01-14", isCurrent: true }],
       courses: [],
       sessions: []
     };
@@ -919,7 +939,7 @@ test.describe("Phase 4.2.2: Hard-Reload Existing User Theme Fallback (without mu
         completedGuideVersion: 1,
         schemaVersion: 1
       },
-      terms: [{ id: termId, name: "الفصل الدراسي الأول 2026/2027", startsOn: "2026-10-11", endsOn: "2027-01-07", isCurrent: true }],
+      terms: [{ id: termId, name: "الفصل الدراسي الأول 2026/2027", startsOn: "2026-10-11", endsOn: "2027-01-14", isCurrent: true }],
       courses: [],
       sessions: []
     };
@@ -1045,6 +1065,7 @@ test.describe("Phase 4.2.2: Hard-Reload Existing User Theme Fallback (without mu
 
     // Submit form
     await page.getByRole("button", { name: "ابدأ مع مرتب" }).click();
+    await completeFirstRunNotificationGate(page);
 
     // Verify Onboarding completes and main app shell / guided tour on Home opens
     await expect(page.getByRole("dialog", { name: "محاضرتك القادمة" })).toBeVisible({ timeout: 8000 });
