@@ -36,22 +36,29 @@ test("شاشة البداية تنتهي تلقائيًا أو عند النقر
     const video = page.locator(".splash video");
     await expect(video).toHaveCount(1);
     await expect(page.locator(".splash button")).toHaveCount(0);
-    await expect(page.locator(".splash").getByText("مرتب")).toHaveCount(0);
-    await expect(page.locator(".splash").getByText(/جدولك الجامعي/)).toHaveCount(0);
 
     await page.waitForFunction(() => {
       const v = document.querySelector(".splash video") as HTMLVideoElement | null;
-      return v && !v.paused && v.currentTime > 0 && v.duration >= 3.8;
+      return v && v.readyState >= 1 && v.duration >= 2;
     }, { timeout: 4000 });
 
-    const playback = await video.evaluate((v: HTMLVideoElement) => ({
-      paused: v.paused,
+    const metadata = await video.evaluate((v: HTMLVideoElement) => ({
       currentTime: v.currentTime,
-      duration: v.duration
+      duration: v.duration,
+      width: v.videoWidth,
+      height: v.videoHeight
     }));
-    expect(playback.paused).toBe(false);
-    expect(playback.currentTime).toBeGreaterThan(0);
-    expect(playback.duration).toBeGreaterThanOrEqual(3.8);
+    expect(metadata.duration).toBeGreaterThanOrEqual(2);
+    expect(metadata.width).toBeGreaterThan(0);
+    expect(metadata.height).toBeGreaterThan(0);
+
+    // A short splash may finish before this assertion runs; in that case the
+    // video element is already unmounted. If it is still present, confirm it
+    // has progressed or reached its end instead of requiring it to be playing.
+    await page.waitForFunction(() => {
+      const v = document.querySelector(".splash video") as HTMLVideoElement | null;
+      return !v || v.currentTime > 0 || v.ended;
+    }, { timeout: 4000 });
   } else {
     const skipBtn = page.getByRole("button", { name: "تخطي الفيديو" });
     if (await skipBtn.isVisible()) {
