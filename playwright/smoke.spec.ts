@@ -31,6 +31,10 @@ test("شاشة البداية تنتهي تلقائيًا أو عند النقر
   await page.goto("/");
   const splash = page.getByRole("dialog", { name: "شاشة بدء مرتب" });
   await expect(splash).toBeVisible({ timeout: 10000 });
+  await expect(page.locator('meta[name="apple-mobile-web-app-capable"]')).toHaveAttribute(
+    "content",
+    "yes"
+  );
   await expect(page.locator('meta[name="apple-mobile-web-app-status-bar-style"]')).toHaveAttribute(
     "content",
     "black-translucent"
