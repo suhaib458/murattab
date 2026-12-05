@@ -601,7 +601,7 @@ export function MurattabApp({ children }: { children?: React.ReactNode } = {}) {
       />
 
       {notice && (
-        <div className="dialog-backdrop" role="alertdialog" aria-modal="true" aria-label="إشعار">
+        <div className="dialog-backdrop notice-backdrop" role="alertdialog" aria-modal="true" aria-label="إشعار">
           <div className="dialog">
             <p>{notice}</p>
             <button className="button" onClick={() => setNotice(null)}>
