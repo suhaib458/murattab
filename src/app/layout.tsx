@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   title: "مرتب",
   description: "جدولك الجامعي، أوضح وأقرب إليك.",
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, title: "مرتب" },
+  appleWebApp: { capable: true, title: "مرتب", statusBarStyle: "black-translucent" },
   icons: {
     icon: "/icons/icon-192.png",
     apple: "/icons/icon-192.png"
