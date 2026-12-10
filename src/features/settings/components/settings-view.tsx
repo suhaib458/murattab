@@ -11,6 +11,7 @@ import { PushNotificationSettings } from "@/features/notifications/components/pu
 import { BroadcastNotificationSettings } from "@/features/notifications/components/broadcast-notification-settings";
 import { disablePushNotifications } from "@/features/notifications/push-client";
 import { GlassSwipeSelector } from "@/components/shared/glass-swipe-selector";
+import { LectureRecorder } from "@/features/lecture-recorder/components/lecture-recorder";
 
 const repo = new LocalScheduleRepository();
 
@@ -253,6 +254,7 @@ export function SettingsView({
         </Link>
       </div>
 
+      <LectureRecorder />
       <div className="settings-group" aria-label="البيانات والنسخ الاحتياطي">
         <h3>البيانات والنسخ الاحتياطي</h3>
         <button type="button" className="settings-row" onClick={download}>
