@@ -179,19 +179,20 @@ export function formatDurationMinutes(minutes: number): string {
 export function calculateFreeTimeSlots(sessions: ClassSession[]): FreeTimeSlot[] {
   const sorted = sortSessions(sessions);
   const slots: FreeTimeSlot[] = [];
-  for (let i = 0; i < sorted.length - 1; i++) {
-    const current = sorted[i];
-    const next = sorted[i + 1];
-    if (next.startsAt > current.endsAt) {
-      const dur = timeToMinutes(next.startsAt) - timeToMinutes(current.endsAt);
+  if (sorted.length === 0) return slots;
+  let occupiedUntil = sorted[0].endsAt;
+  for (const next of sorted.slice(1)) {
+    if (next.startsAt > occupiedUntil) {
+      const dur = timeToMinutes(next.startsAt) - timeToMinutes(occupiedUntil);
       if (dur > 0) {
         slots.push({
-          startsAt: current.endsAt,
+          startsAt: occupiedUntil,
           endsAt: next.startsAt,
           durationMinutes: dur
         });
       }
     }
+    if (next.endsAt > occupiedUntil) occupiedUntil = next.endsAt;
   }
   return slots;
 }
