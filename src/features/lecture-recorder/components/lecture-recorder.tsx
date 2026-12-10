@@ -13,6 +13,7 @@ export function LectureRecorder() {
   const [mime, setMime] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [analysisConsent, setAnalysisConsent] = useState(false);
+  const [analysisAvailable, setAnalysisAvailable] = useState<boolean | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [progress, setProgress] = useState("");
   const [analysis, setAnalysis] = useState<LectureAnalysis | null>(null);
@@ -27,8 +28,14 @@ export function LectureRecorder() {
 
   useEffect(() => {
     alive.current = true;
+    const availability = new AbortController();
+    void fetch("/api/lecture/analyze", { cache: "no-store", signal: availability.signal })
+      .then(async response => response.ok && (await response.json()).available === true)
+      .then(available => { if (!availability.signal.aborted) setAnalysisAvailable(available); })
+      .catch(() => { if (!availability.signal.aborted) setAnalysisAvailable(false); });
     return () => {
       alive.current = false;
+      availability.abort();
       abort.current?.abort();
       if (recorder.current && recorder.current.state !== "inactive") recorder.current.stop();
       stream.current?.getTracks().forEach(track => track.stop());
@@ -109,7 +116,7 @@ export function LectureRecorder() {
   }
 
   async function analyze() {
-    if (!analysisConsent || !recording.current || analyzing) return;
+    if (!analysisAvailable || !analysisConsent || !recording.current || abort.current) return;
     const controller = new AbortController();
     abort.current = controller;
     setAnalyzing(true); setAnalysis(null); setNotice(null); setProgress("جارٍ تجهيز الصوت…");
@@ -120,7 +127,10 @@ export function LectureRecorder() {
       if (alive.current && !controller.signal.aborted) { setAnalysis(result); setProgress(""); }
     } catch (error) {
       if (alive.current) { setProgress(""); setNotice(controller.signal.aborted ? "أُلغي التحليل." : error instanceof Error ? error.message : "تعذّر تحليل التسجيل."); }
-    } finally { if (alive.current) setAnalyzing(false); abort.current = null; }
+    } finally {
+      if (alive.current) setAnalyzing(false);
+      abort.current = null;
+    }
   }
 
   return <section className="settings-group" aria-label="تسجيل المحاضرة">
@@ -137,9 +147,11 @@ export function LectureRecorder() {
     {status === "ready" && audioUrl && <>
       <audio controls src={audioUrl} aria-label="معاينة تسجيل المحاضرة" />
       <div className="actions"><a className="button secondary" href={audioUrl} download={mime.includes("mp4") ? "lecture.m4a" : "lecture.webm"}>حفظ التسجيل</a><button className="button ghost" type="button" disabled={analyzing} onClick={discard}>حذف التسجيل المؤقت</button></div>
-      <p className="muted">التحليل التجريبي حتى 3 دقائق. سيُرسل الصوت والنص إلى Google Gemini؛ قد تستخدم Google محتوى المستوى المجاني لتحسين منتجاتها. تحقّق من موافقة المتحدثين على هذه المعالجة أيضًا.</p>
-      <label><input type="checkbox" checked={analysisConsent} disabled={analyzing} onChange={event => setAnalysisConsent(event.target.checked)} /> أوافق على إرسال التسجيل ونصه إلى Google لمعالجته.</label>
-      <div className="actions">{analyzing ? <button className="button ghost" type="button" onClick={() => abort.current?.abort()}>إلغاء التحليل</button> : <button className="button" type="button" disabled={!analysisConsent} onClick={() => void analyze()}>حلّل التسجيل</button>}</div>
+      {analysisAvailable ? <>
+        <p className="muted">التحليل التجريبي حتى 3 دقائق. سيُرسل الصوت والنص إلى Google Gemini. قد تستخدم Google المحتوى لتحسين منتجاتها. استخدم أمثلة تعليمية خالية من المعلومات الشخصية أو الحساسة أو السرية.</p>
+        <label><input type="checkbox" checked={analysisConsent} disabled={analyzing} onChange={event => setAnalysisConsent(event.target.checked)} /> أوافق على الإرسال إلى Google وأؤكد أن عمري 18 عامًا أو أكثر، وأن المتحدثين وافقوا على المعالجة وأن التسجيل يخلو من المعلومات الشخصية أو الحساسة أو السرية.</label>
+        <div className="actions">{analyzing ? <button className="button ghost" type="button" onClick={() => abort.current?.abort()}>إلغاء التحليل</button> : <button className="button" type="button" disabled={!analysisConsent} onClick={() => void analyze()}>حلّل التسجيل</button>}</div>
+      </> : <p className="muted">{analysisAvailable === null ? "جارٍ التحقق من توفر التحليل…" : "التحليل غير متاح حاليًا. يمكنك حفظ التسجيل على جهازك."}</p>}
       {progress && <p role="status">{progress}</p>}
       {analysis && <section aria-label="نتائج المحاضرة">
         <h4>النص المفرّغ</h4><p>{analysis.transcript}</p><h4>الملخص</h4><p>{analysis.summary}</p>

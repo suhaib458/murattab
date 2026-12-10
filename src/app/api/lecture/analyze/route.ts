@@ -1,12 +1,43 @@
+import { createHash } from "node:crypto";
 import { LectureProvider } from "@/server/ai/lecture-provider";
-import { createAnonymousClientKey, consumeExtractionRateLimit } from "@/server/ai/usage-guard";
 import { MAX_INLINE_LECTURE_BYTES } from "@/domain/lecture-analysis";
+import { supabaseRest } from "@/server/push/supabase-rest";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 const MAX_REQUEST_BYTES = MAX_INLINE_LECTURE_BYTES + 16_384;
 const noStore = { "Cache-Control": "private, no-store" };
 const fail = (message: string, status: number) => Response.json({ error: message }, { status, headers: noStore });
+
+function configuredProvider(action: "transcribe" | "analyze") {
+  const apiKey = (process.env.LECTURE_GEMINI_API_KEY || process.env.GEMINI_API_KEY)?.trim();
+  const model = (action === "transcribe" ? process.env.GEMINI_LECTURE_TRANSCRIBE_MODEL : process.env.GEMINI_LECTURE_MODEL)?.trim();
+  if (process.env.LECTURE_AI_ENABLED !== "true" || !apiKey || !model || !/^[\w.-]{1,100}$/.test(model) ||
+    !process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return null;
+  if (process.env.VERCEL === "1" &&
+    createHash("sha256").update(apiKey).digest("hex") !== process.env.LECTURE_FREE_KEY_SHA256) return null;
+  return { apiKey, model };
+}
+
+function isSupportedRegion(request: Request) {
+  // The free trial is offered to the Jordanian university audience only.
+  return process.env.VERCEL !== "1" || request.headers.get("x-vercel-ip-country") === "JO";
+}
+
+export function GET(request: Request) {
+  return Response.json({ available: Boolean(isSupportedRegion(request) && configuredProvider("transcribe") && configuredProvider("analyze")) }, { headers: noStore });
+}
+
+function isLectureWav(bytes: Uint8Array) {
+  const view = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  return view.length >= 46 && view.length % 2 === 0 &&
+    view.toString("ascii", 0, 4) === "RIFF" && view.readUInt32LE(4) === view.length - 8 &&
+    view.toString("ascii", 8, 16) === "WAVEfmt " && view.readUInt32LE(16) === 16 &&
+    view.readUInt16LE(20) === 1 && view.readUInt16LE(22) === 1 &&
+    view.readUInt32LE(24) === 16000 && view.readUInt32LE(28) === 32000 &&
+    view.readUInt16LE(32) === 2 && view.readUInt16LE(34) === 16 &&
+    view.toString("ascii", 36, 40) === "data" && view.readUInt32LE(40) === view.length - 44;
+}
 
 async function boundedBody(request: Request): Promise<Uint8Array> {
   const length = request.headers.get("content-length");
@@ -34,6 +65,7 @@ export async function POST(request: Request): Promise<Response> {
   const origin = request.headers.get("origin");
   const site = request.headers.get("sec-fetch-site");
   if ((origin && origin !== new URL(request.url).origin) || (site && site !== "same-origin" && site !== "none") || request.headers.get("x-murattab-client") !== "web") return fail("طلب غير مسموح.", 403);
+  if (!isSupportedRegion(request)) return fail("التحليل التجريبي متاح حاليًا في الأردن.", 403);
   if (!request.headers.get("content-type")?.startsWith("multipart/form-data;")) return fail("صيغة الطلب غير مدعومة.", 415);
   let form: FormData;
   try {
@@ -47,12 +79,23 @@ export async function POST(request: Request): Promise<Response> {
   const text = form.get("transcript");
   if (action === "transcribe" && (!(file instanceof Blob) || file.type !== "audio/wav" || file.size < 44 || file.size > MAX_INLINE_LECTURE_BYTES)) return fail("المقطع الصوتي غير صالح.", 400);
   if (action === "analyze" && (typeof text !== "string" || !text.trim() || text.length > 120_000)) return fail("نص المحاضرة غير صالح.", 400);
-  if (process.env.LECTURE_AI_ENABLED !== "true" || !process.env.GEMINI_API_KEY || !process.env.GEMINI_LECTURE_MODEL) return fail("تحليل المحاضرات غير مهيأ حاليًا.", 503);
-  const decision = consumeExtractionRateLimit(createAnonymousClientKey(request));
-  if (!decision.allowed) return Response.json({ error: "تم بلوغ حد الطلبات. انتظر وحاول مجددًا." }, { status: 429, headers: { ...noStore, "Retry-After": String(decision.retryAfterSeconds) } });
-  const provider = new LectureProvider({ apiKey: process.env.GEMINI_API_KEY, model: process.env.GEMINI_LECTURE_MODEL });
+  const audio = file instanceof Blob && action === "transcribe" ? new Uint8Array(await file.arrayBuffer()) : null;
+  if (audio && !isLectureWav(audio)) return fail("المقطع الصوتي غير صالح.", 400);
+  const config = configuredProvider(action);
+  if (!config) return fail("تحليل المحاضرات غير متاح حاليًا.", 503);
+  let retryAfter: number;
   try {
-    const result = action === "transcribe" ? await provider.transcribe(new Uint8Array(await (file as Blob).arrayBuffer())) : await provider.analyze(text as string);
+    retryAfter = await supabaseRest<number>("rpc/reserve_lecture_ai_request", {
+      method: "POST", body: "{}", signal: AbortSignal.any([request.signal, AbortSignal.timeout(4000)])
+    });
+    if (!Number.isInteger(retryAfter) || retryAfter < 0) throw new Error();
+  } catch {
+    return fail("تعذّر التحقق من حصة التحليل. حاول لاحقًا.", 503);
+  }
+  if (retryAfter > 0) return Response.json({ error: "بلغت التجربة حد الاستخدام المشترك. حاول لاحقًا." }, { status: 429, headers: { ...noStore, "Retry-After": String(retryAfter) } });
+  const provider = new LectureProvider({ ...config, signal: request.signal });
+  try {
+    const result = audio ? await provider.transcribe(audio) : await provider.analyze(text as string);
     return Response.json({ result }, { headers: noStore });
   } catch (error) {
     if (error instanceof Error && error.message === "INVALID_AUDIO_CHUNK") return fail("المقطع الصوتي غير صالح.", 400);
