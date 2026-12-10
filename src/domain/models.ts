@@ -18,7 +18,7 @@ export const UniversityConfigSchema = z.object({
 });
 export const AcademicTermSchema = z.object({ id: z.string().uuid(), name: z.string().min(1), startsOn: z.iso.date(), endsOn: z.iso.date(), isCurrent: z.boolean() }).refine((v) => v.endsOn >= v.startsOn, "تاريخ نهاية الفصل يجب أن يأتي بعد بدايته.");
 export const RoomLocationSchema = z.object({ raw: z.string().min(1), label: z.string().min(1), isOnline: z.boolean().default(false) });
-export const ReminderPreferenceSchema = z.object({ enabled: z.boolean(), minutesBefore: z.number().int().min(0).max(10080) });
+export const ReminderPreferenceSchema = z.object({ enabled: z.boolean(), minutesBefore: z.number().int().min(0).max(10080), additionalMinutesBefore: z.array(z.number().int().min(0).max(10080)).max(5).optional() });
 export const ClassSessionSchema = z.object({ id: z.string().uuid(), courseId: z.string().uuid(), day: z.enum(dayCodes), startsAt: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), endsAt: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), room: RoomLocationSchema, kind: z.enum(sessionKinds) }).refine((v) => v.endsAt > v.startsAt, { message: "وقت النهاية يجب أن يأتي بعد وقت البداية.", path: ["endsAt"] });
 export const CourseSchema = z.object({ id: z.string().uuid(), termId: z.string().uuid(), name: z.string().min(1), reminder: ReminderPreferenceSchema, createdAt: z.iso.datetime() });
 export const StudentProfileSchema = z.object({ id: z.string().uuid(), name: z.string().min(1), universityId: z.string(), facultyId: z.string().uuid(), majorId: z.string().uuid(), createdAt: z.iso.datetime() });

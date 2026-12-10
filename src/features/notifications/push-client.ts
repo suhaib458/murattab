@@ -470,18 +470,21 @@ function buildClassReminders(
     for (const { session, course } of sessionsForDate(date, snapshot, courses)) {
       if (!course.reminder.enabled) continue;
       const startsAt = zonedDateTimeToUtc(date, session.startsAt, TIME_ZONE);
-      const dueAt = new Date(startsAt.getTime() - course.reminder.minutesBefore * 60_000);
+      const offsets = [...new Set([course.reminder.minutesBefore, ...(course.reminder.additionalMinutesBefore ?? [])])];
+      for (const offset of offsets) {
+      const dueAt = new Date(startsAt.getTime() - offset * 60_000);
       if (!shouldKeepReminder(dueAt, now)) continue;
-      const isStartingNow = course.reminder.minutesBefore === 0;
+      const isStartingNow = offset === 0;
       reminders.push({
-        id: `${session.id}:${date}`,
+        id: offset === course.reminder.minutesBefore ? `${session.id}:${date}` : `${session.id}:${date}:${offset}`,
         dueAt: dueAt.toISOString(),
         title: isStartingNow ? "موعد محاضرتك الآن" : "محاضرتك قربت",
         body: isStartingNow
           ? `${course.name} تبدأ الآن · ${session.room.label}`
-          : `${course.name} تبدأ بعد ${formatArabicDuration(course.reminder.minutesBefore)} · ${session.room.label}`,
+          : `${course.name} تبدأ بعد ${formatArabicDuration(offset)} · ${session.room.label}`,
         url: "/schedule"
       });
+      }
     }
   }
   return reminders;

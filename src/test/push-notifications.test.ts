@@ -47,6 +47,17 @@ function snapshot(reminderEnabled = true, minutesBefore = 15): AppSnapshot {
 }
 
 describe("إشعارات الجهاز", () => {
+  it("يدعم عدة تذكيرات لكل محاضرة دون تكرار، ويحذفها عند إيقاف المادة", () => {
+    const data = snapshot();
+    data.courses[0].reminder.additionalMinutesBefore = [5, 15, 5, 60];
+    const now = new Date("2026-10-01T00:00:00.000Z");
+    const reminders = buildPushReminders(data, now);
+    expect(reminders).toHaveLength(6);
+    expect(new Set(reminders.map((item) => item.id)).size).toBe(6);
+    expect(reminders.map((item) => item.dueAt)).toContain("2026-10-04T05:00:00.000Z");
+    data.courses[0].reminder.enabled = false;
+    expect(buildPushReminders(data, now)).toEqual([]);
+  });
   it("يبني تذكيرًا أسبوعيًا بتوقيت عمّان ويستبعد البيانات الشخصية", () => {
     const reminders = buildPushReminders(snapshot(), new Date("2026-10-01T00:00:00.000Z"));
 
