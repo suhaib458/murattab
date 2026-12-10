@@ -17,5 +17,7 @@ describe("GPA simulator", () => {
     expect(() => simulateGpa({ scale: 4, currentGpa: 5, completedCredits: 20, courses: [{ credits: 3, grade: 3 }] })).toThrow();
     expect(() => simulateGpa({ scale: 4, currentGpa: 0, completedCredits: 0, courses: [] })).toThrow();
     expect(() => simulateGpa({ scale: 4, currentGpa: 0, completedCredits: 0, courses: [{ credits: 0, grade: 3 }] })).toThrow();
+    expect(() => simulateGpa({ scale: 4, currentGpa: 0, completedCredits: Number.MAX_SAFE_INTEGER, courses: [{ credits: 3, grade: 3 }] })).toThrow();
+    expect(() => simulateGpa({ scale: Infinity, currentGpa: 0, completedCredits: 0, courses: [{ credits: 3, grade: 3 }] })).toThrow();
   });
 });

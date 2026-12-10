@@ -24,7 +24,7 @@ export function GpaSimulator() {
     <summary>محاكي المعدل</summary>
     <p className="muted">أدخل الدرجات على نفس مقياس المعدل. الحساب تقديري ولا يطبّق قواعد إعادة المواد أو التحويل بين النسب والرموز تلقائيًا. البيانات هنا لا تُحفظ.</p>
     <form className="form" onSubmit={event => { event.preventDefault(); setSubmitted(true); }}>
-      <label className="field">الحد الأعلى للمعدل (مثل 4 أو 100)<input type="number" inputMode="decimal" min="0.01" step="any" value={scale} onChange={e => setScale(e.target.value)} required /></label>
+      <label className="field">الحد الأعلى للمعدل (مثل 4 أو 100)<input type="number" inputMode="decimal" min="0.01" max="100" step="any" value={scale} onChange={e => setScale(e.target.value)} required /></label>
       <label className="field">المعدل التراكمي الحالي (صفر للفصل الأول)<input type="number" inputMode="decimal" min="0" step="any" value={gpa} onChange={e => setGpa(e.target.value)} required /></label>
       <label className="field">الساعات المحتسبة السابقة<input type="number" inputMode="numeric" min="0" step="1" value={credits} onChange={e => setCredits(e.target.value)} required /></label>
       {courses.map((course, index) => <fieldset className="field" key={course.id}>
@@ -39,7 +39,7 @@ export function GpaSimulator() {
       {submitted && <div role="status" aria-live="polite">{result ? <>
         <p>المعدل الفصلي المتوقع: <b>{result.semester.toFixed(2)}</b> من {scale}</p>
         <p>المعدل التراكمي المتوقع: <b>{result.cumulative.toFixed(2)}</b> من {scale}</p>
-        {result.required !== undefined && <p>{result.targetPossible ? `المعدل الفصلي المطلوب للهدف: ${Math.max(0, result.required).toFixed(2)} من ${scale}` : "الهدف غير ممكن بهذه الساعات على المقياس المحدد."}</p>}
+        {result.required !== undefined && <p>{result.targetPossible ? `المعدل الفصلي المطلوب للهدف تقريبًا: ${Math.max(0, result.required).toFixed(3)} من ${scale}` : "الهدف غير ممكن بهذه الساعات على المقياس المحدد."}</p>}
       </> : <p>تحقق من القيم: أدخل درجات بين صفر والحد الأعلى، وساعات صحيحة موجبة لكل مادة.</p>}</div>}
     </form>
   </details>;
