@@ -32,12 +32,14 @@ import { MurattabProvider, type MurattabContextValue } from "@/components/muratt
 import { refreshPushRegistration, syncPushReminders } from "@/features/notifications/push-client";
 import { FirstRunPushPrompt } from "@/features/notifications/components/first-run-push-prompt";
 import { NotificationInboxButton } from "@/features/notifications/components/notification-inbox-button";
+import { confirmLeavingLectureRecording } from "@/features/lecture-recorder/confirm-leaving";
 
 const repo = new LocalScheduleRepository();
 
 const navigation = [
   { href: "/", label: "الرئيسية", icon: "home" as const, tourKey: "home" },
   { href: "/schedule", label: "جدولي", icon: "schedule" as const, tourKey: "schedule" },
+  { href: "/lectures", label: "محاضراتي", icon: "microphone" as const, tourKey: "lectures" },
   { href: "/calendar", label: "التقويم", icon: "calendar" as const, tourKey: "calendar" },
   { href: "/settings", label: "الإعدادات", icon: "settings" as const, tourKey: "settings" }
 ];
@@ -363,10 +365,19 @@ export function MurattabApp({ children }: { children?: React.ReactNode } = {}) {
       window.setTimeout(() => {
         suppressBottomNavClickRef.current = false;
       }, 100);
-      router.push(item.dataset.bottomNavItem ?? "/");
+      const destination = item.dataset.bottomNavItem ?? "/";
+      if (destination !== pathname && !confirmLeavingLectureRecording()) {
+        setBottomNavThumbForItem(bottomNavRef.current?.querySelector<HTMLAnchorElement>(`[data-bottom-nav-item="${active}"]`) ?? null);
+        return;
+      }
+      router.push(destination);
     } else {
       setBottomNavThumbForItem(item);
     }
+  };
+
+  const guardNavigation = (destination: string) => (event: { preventDefault: () => void }) => {
+    if (destination !== pathname && !confirmLeavingLectureRecording()) event.preventDefault();
   };
 
   const bottomNavThumbStyle = bottomNavThumb
@@ -449,7 +460,7 @@ export function MurattabApp({ children }: { children?: React.ReactNode } = {}) {
     <>
       <main className="app">
         <header className="topbar">
-          <Link href="/" className="brand" aria-label="مرتب، الصفحة الرئيسية">
+          <Link href="/" className="brand" aria-label="مرتب، الصفحة الرئيسية" onNavigate={guardNavigation("/")}>
             <span className="brand-mark" aria-hidden="true" />
             مرتب
           </Link>
@@ -461,6 +472,7 @@ export function MurattabApp({ children }: { children?: React.ReactNode } = {}) {
               <Link
                 key={item.href}
                 href={item.href}
+                onNavigate={guardNavigation(item.href)}
                 aria-current={active === item.href ? "page" : undefined}
                 data-tour={`${item.tourKey}-nav`}
               >
@@ -513,6 +525,7 @@ export function MurattabApp({ children }: { children?: React.ReactNode } = {}) {
           <Link
             key={item.href}
             href={item.href}
+            onNavigate={guardNavigation(item.href)}
             aria-current={active === item.href ? "page" : undefined}
             data-tour={`${item.tourKey}-nav`}
             data-bottom-nav-item={item.href}

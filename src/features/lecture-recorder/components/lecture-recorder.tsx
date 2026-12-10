@@ -2,9 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import { analyzeRecording } from "@/features/lecture-recorder/analyze-recording";
+import { unsavedRecordingWarning } from "@/features/lecture-recorder/confirm-leaving";
 import type { LectureAnalysis } from "@/domain/lecture-analysis";
 
 const MAX_RECORDING_BYTES = 50_000_000;
+
+type HistoryNavigationEvent = Event & {
+  navigationType: string;
+  destination: { sameDocument: boolean; url: string };
+};
 
 export function LectureRecorder() {
   const [consent, setConsent] = useState(false);
@@ -12,6 +18,8 @@ export function LectureRecorder() {
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [mime, setMime] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
   const [analysisConsent, setAnalysisConsent] = useState(false);
   const [analysisAvailable, setAnalysisAvailable] = useState<boolean | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
@@ -25,6 +33,44 @@ export function LectureRecorder() {
   const audioUrlRef = useRef<string | null>(null);
   const recording = useRef<Blob | null>(null);
   const abort = useRef<AbortController | null>(null);
+  const unsaved = !saved && (status === "recording" || status === "stopping" || status === "ready");
+
+  useEffect(() => {
+    if (status !== "recording") return;
+    const started = Date.now();
+    const timer = window.setInterval(() => setElapsed(Math.floor((Date.now() - started) / 1000)), 1000);
+    return () => window.clearInterval(timer);
+  }, [status]);
+
+  useEffect(() => {
+    if (!unsaved) return;
+    const lectureUrl = window.location.href;
+    const lectureHistoryState = window.history.state;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    const guardTraversal = (navigationEvent: Event) => {
+      const event = navigationEvent as HistoryNavigationEvent;
+      if (event.navigationType !== "traverse" || !event.destination.sameDocument || !event.cancelable || event.destination.url === lectureUrl) return;
+      if (!window.confirm(unsavedRecordingWarning)) event.preventDefault();
+    };
+    const guardHistory = (event: PopStateEvent) => {
+      if (window.location.href === lectureUrl || window.confirm(unsavedRecordingWarning)) return;
+      // The history entry already changed. Restore the lecture URL before the router processes it.
+      event.stopImmediatePropagation();
+      window.history.pushState(lectureHistoryState, "", lectureUrl);
+    };
+    window.addEventListener("beforeunload", warn);
+    const navigation = (window as Window & { navigation?: EventTarget }).navigation;
+    if (navigation) navigation.addEventListener("navigate", guardTraversal);
+    else window.addEventListener("popstate", guardHistory, true);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      if (navigation) navigation.removeEventListener("navigate", guardTraversal);
+      else window.removeEventListener("popstate", guardHistory, true);
+    };
+  }, [unsaved]);
 
   useEffect(() => {
     alive.current = true;
@@ -112,6 +158,8 @@ export function LectureRecorder() {
     setAnalysisConsent(false);
     setAnalysis(null);
     setProgress("");
+    setSaved(false);
+    setElapsed(0);
     setStatus("idle");
   }
 
@@ -122,7 +170,7 @@ export function LectureRecorder() {
     setAnalyzing(true); setAnalysis(null); setNotice(null); setProgress("جارٍ تجهيز الصوت…");
     try {
       const result = await analyzeRecording(recording.current, analysisConsent, controller.signal, (completed, total) => {
-        if (alive.current) setProgress(`تم تفريغ ${completed} من ${total} مقطع`);
+        if (alive.current) setProgress(completed === total ? "جارٍ إعداد الملخّص ومواد المراجعة…" : `تم تفريغ ${completed} من ${total} مقطع`);
       });
       if (alive.current && !controller.signal.aborted) { setAnalysis(result); setProgress(""); }
     } catch (error) {
@@ -133,31 +181,37 @@ export function LectureRecorder() {
     }
   }
 
-  return <section className="settings-group" aria-label="تسجيل المحاضرة">
-    <h3>تسجيل المحاضرة</h3>
+  return <section className="settings-group lecture-recorder" aria-labelledby="lecture-recording-heading" data-unsaved-recording={unsaved}>
+    <h2 id="lecture-recording-heading">تسجيل المحاضرة</h2>
     <p>قبل التسجيل، تأكد من موافقة المحاضر وكل الأشخاص المعنيين. التسجيل يبقى على جهازك ما لم توافق على إرساله للتحليل.</p>
     <p className="muted">احفظ الملف قبل مغادرة الصفحة؛ مغادرتها توقف التسجيل وتحذف النسخة المؤقتة.</p>
     {status === "idle" && <>
       <label><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} /> أؤكد أنني حصلت على موافقة الأطراف المعنية لتسجيل هذه المحاضرة.</label>
-      <div className="actions"><button className="button" type="button" disabled={!consent} onClick={() => void start()}>بدء التسجيل</button></div>
+      <div className="actions"><button className="button" type="button" disabled={!consent} onClick={() => void start()}>ابدأ التسجيل</button></div>
     </>}
     {status === "requesting" && <p role="status">بانتظار إذن الميكروفون…</p>}
-    {status === "recording" && <div className="actions"><span role="status">جارٍ التسجيل</span><button className="button" type="button" onClick={stop}>إيقاف التسجيل</button></div>}
+    {status === "recording" && <div className="actions">
+      <span role="status">جارٍ التسجيل</span>
+      <span role="timer" dir="ltr">{String(Math.floor(elapsed / 60)).padStart(2, "0")}:{String(elapsed % 60).padStart(2, "0")}</span>
+      <button className="button" type="button" onClick={stop}>إيقاف التسجيل</button>
+    </div>}
     {status === "stopping" && <p role="status">جارٍ تجهيز التسجيل…</p>}
     {status === "ready" && audioUrl && <>
       <audio controls src={audioUrl} aria-label="معاينة تسجيل المحاضرة" />
-      <div className="actions"><a className="button secondary" href={audioUrl} download={mime.includes("mp4") ? "lecture.m4a" : "lecture.webm"}>حفظ التسجيل</a><button className="button ghost" type="button" disabled={analyzing} onClick={discard}>حذف التسجيل المؤقت</button></div>
+      <div className="actions"><a className="button secondary" href={audioUrl} download={mime.includes("mp4") ? "lecture.m4a" : "lecture.webm"} onClick={() => setSaved(true)}>حفظ التسجيل</a><button className="button ghost" type="button" disabled={analyzing} onClick={discard}>حذف التسجيل المؤقت</button></div>
       {analysisAvailable ? <>
         <p className="muted">التحليل التجريبي حتى 3 دقائق. سيُرسل الصوت والنص إلى Google Gemini. قد تستخدم Google المحتوى لتحسين منتجاتها. استخدم أمثلة تعليمية خالية من المعلومات الشخصية أو الحساسة أو السرية.</p>
         <label><input type="checkbox" checked={analysisConsent} disabled={analyzing} onChange={event => setAnalysisConsent(event.target.checked)} /> أوافق على الإرسال إلى Google وأؤكد أن عمري 18 عامًا أو أكثر، وأن المتحدثين وافقوا على المعالجة وأن التسجيل يخلو من المعلومات الشخصية أو الحساسة أو السرية.</label>
-        <div className="actions">{analyzing ? <button className="button ghost" type="button" onClick={() => abort.current?.abort()}>إلغاء التحليل</button> : <button className="button" type="button" disabled={!analysisConsent} onClick={() => void analyze()}>حلّل التسجيل</button>}</div>
+        <div className="actions">{analyzing ? <button className="button ghost" type="button" onClick={() => abort.current?.abort()}>إلغاء التحليل</button> : <button className="button" type="button" disabled={!analysisConsent} onClick={() => void analyze()}>إرسال للتلخيص</button>}</div>
       </> : <p className="muted">{analysisAvailable === null ? "جارٍ التحقق من توفر التحليل…" : "التحليل غير متاح حاليًا. يمكنك حفظ التسجيل على جهازك."}</p>}
       {progress && <p role="status">{progress}</p>}
-      {analysis && <section aria-label="نتائج المحاضرة">
-        <h4>النص المفرّغ</h4><p>{analysis.transcript}</p><h4>الملخص</h4><p>{analysis.summary}</p>
-        <h4>المفاهيم</h4><ul>{analysis.concepts.map((item, index) => <li key={index}>{item}</li>)}</ul>
-        <h4>أسئلة للمراجعة</h4>{analysis.questions.map((item, index) => <div key={index}><p>{item.question}</p><p>{item.answer}</p></div>)}
-        <h4>بطاقات المراجعة</h4>{analysis.flashcards.map((item, index) => <div key={index}><p>{item.front}</p><p>{item.back}</p></div>)}
+      {analysis && <section className="lecture-results" aria-labelledby="lecture-results-heading">
+        <h2 id="lecture-results-heading">نتائج المحاضرة</h2>
+        <div><h3>النص المفرّغ</h3><p className="lecture-transcript">{analysis.transcript}</p></div>
+        <div><h3>الملخّص</h3><p>{analysis.summary}</p></div>
+        <div><h3>المفاهيم الرئيسية</h3><ul>{analysis.concepts.map((item, index) => <li key={index}>{item}</li>)}</ul></div>
+        <div><h3>أسئلة المراجعة</h3><ul>{analysis.questions.map((item, index) => <li key={index}><strong>{item.question}</strong><p>{item.answer}</p></li>)}</ul></div>
+        <div><h3>بطاقات المراجعة</h3><ul>{analysis.flashcards.map((item, index) => <li key={index}><strong>{item.front}</strong><p>{item.back}</p></li>)}</ul></div>
         <p className="muted">نتائج آلية قد تتضمن أخطاء؛ راجعها مع المحاضرة الأصلية.</p>
       </section>}
     </>}
