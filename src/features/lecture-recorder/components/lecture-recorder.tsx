@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { analyzeRecording } from "@/features/lecture-recorder/analyze-recording";
 import { unsavedRecordingWarning } from "@/features/lecture-recorder/confirm-leaving";
+import { NavIcon } from "@/components/shared/nav-icon";
 import type { LectureAnalysis } from "@/domain/lecture-analysis";
 
 const MAX_RECORDING_BYTES = 50_000_000;
@@ -182,12 +183,32 @@ export function LectureRecorder() {
   }
 
   return <section className="settings-group lecture-recorder" aria-labelledby="lecture-recording-heading" data-unsaved-recording={unsaved}>
-    <h2 id="lecture-recording-heading">تسجيل المحاضرة</h2>
+    <h2 id="lecture-recording-heading" className="lecture-recording-heading">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        <path d="M2 11v2m4-5v8m4-12v16m4-18v20m4-15v10m4-6v2" />
+      </svg>
+      تسجيل المحاضرة
+    </h2>
     <p>قبل التسجيل، تأكد من موافقة المحاضر وكل الأشخاص المعنيين. التسجيل يبقى على جهازك ما لم توافق على إرساله للتحليل.</p>
-    <p className="muted">احفظ الملف قبل مغادرة الصفحة؛ مغادرتها توقف التسجيل وتحذف النسخة المؤقتة.</p>
+    <p className="lecture-recording-note">
+      <span>احفظ الملف قبل مغادرة الصفحة؛ مغادرتها توقف التسجيل وتحذف النسخة المؤقتة.</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 22c5-2.5 8-5.8 8-10V5l-8-3-8 3v7c0 4.2 3 7.5 8 10Z" />
+        <path d="m8.5 12 2.5 2.5 4.5-5" />
+      </svg>
+    </p>
     {status === "idle" && <>
-      <label><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} /> أؤكد أنني حصلت على موافقة الأطراف المعنية لتسجيل هذه المحاضرة.</label>
-      <div className="actions"><button className="button" type="button" disabled={!consent} onClick={() => void start()}>ابدأ التسجيل</button></div>
+      <label className="lecture-recording-consent">
+        <input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} />
+        <span>أؤكد أنني حصلت على موافقة الأطراف المعنية لتسجيل هذه المحاضرة.</span>
+      </label>
+      <button className="button lecture-recording-start" type="button" disabled={!consent} onClick={() => void start()}>
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="m9 5 7 7-7 7" />
+        </svg>
+        <span>ابدأ التسجيل</span>
+        <span className="lecture-recording-start-icon" aria-hidden="true"><NavIcon name="microphone" /></span>
+      </button>
     </>}
     {status === "requesting" && <p role="status">بانتظار إذن الميكروفون…</p>}
     {status === "recording" && <div className="actions">
