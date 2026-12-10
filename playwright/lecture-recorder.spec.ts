@@ -54,18 +54,21 @@ test("ترتيب التبويبات على شاشة صغيرة وفتح محاض
   await expect(page.getByRole("button", { name: "ابدأ التسجيل" })).toHaveCount(0);
   const nav = page.locator(".bottom-nav");
   await expect(nav).toBeVisible({ timeout: 15000 });
-  await expect(nav.locator("a")).toHaveText(["الرئيسية", "جدولي", "محاضراتي", "التقويم", "الإعدادات"]);
+  await expect(nav.locator("a")).toHaveText(["الرئيسية", "جدولي", "", "التقويم", "الإعدادات"]);
+  const microphone = nav.getByRole("link", { name: "مسجّل المحاضرات" });
+  await expect(microphone.locator("svg")).toBeVisible();
   const positions = await nav.locator("a").evaluateAll(links => links.map(link => {
     const bounds = link.getBoundingClientRect();
-    const label = document.createRange();
-    label.selectNodeContents(link.querySelector("span")!);
-    const text = label.getBoundingClientRect();
-    return { left: bounds.left, right: bounds.right, fits: text.left >= bounds.left && text.right <= bounds.right };
+    const label = link.querySelector("span");
+    const content = document.createRange();
+    content.selectNodeContents(link);
+    const inner = label ? content.getBoundingClientRect() : link.querySelector("svg")!.getBoundingClientRect();
+    return { left: bounds.left, right: bounds.right, fits: inner.left >= bounds.left && inner.right <= bounds.right };
   }));
   expect(positions.every(({ left, right, fits }, index) => fits && left >= 0 && right <= 320 && (index === 0 || right <= positions[index - 1].left))).toBe(true);
-  await nav.getByRole("link", { name: "محاضراتي" }).tap();
+  await microphone.tap();
   await expect(page).toHaveURL(/\/lectures$/);
-  await expect(nav.getByRole("link", { name: "محاضراتي" })).toHaveAttribute("aria-current", "page");
+  await expect(microphone).toHaveAttribute("aria-current", "page");
   await expect.poll(async () => nav.evaluate(element => {
     const thumb = element.querySelector(".bottom-nav-glass-thumb")!.getBoundingClientRect();
     const active = element.querySelector('[aria-current="page"]')!.getBoundingClientRect();

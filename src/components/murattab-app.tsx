@@ -25,6 +25,7 @@ import { CalendarView } from "@/features/calendar/components/calendar-view";
 import { Onboarding } from "@/features/onboarding/components/onboarding";
 import { LegacyAcademicRefresh } from "@/features/onboarding/components/legacy-academic-refresh";
 import { NavIcon } from "@/components/shared/nav-icon";
+import { LectureTabIcon } from "@/components/shared/lecture-tab-icon";
 import { Splash } from "@/components/shared/splash";
 import { CourseDialog } from "@/components/shared/course-dialog";
 import { RestoreDialog } from "@/components/shared/restore-dialog";
@@ -527,11 +528,16 @@ export function MurattabApp({ children }: { children?: React.ReactNode } = {}) {
             href={item.href}
             onNavigate={guardNavigation(item.href)}
             aria-current={active === item.href ? "page" : undefined}
+            aria-label={item.href === "/lectures" ? "مسجّل المحاضرات" : undefined}
             data-tour={`${item.tourKey}-nav`}
             data-bottom-nav-item={item.href}
           >
-            <NavIcon name={item.icon} />
-            <span>{item.label}</span>
+            {item.href === "/lectures" ? <LectureTabIcon /> : (
+              <>
+                <NavIcon name={item.icon} />
+                <span>{item.label}</span>
+              </>
+            )}
           </Link>
         ))}
       </nav>
