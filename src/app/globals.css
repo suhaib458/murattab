@@ -41,6 +41,9 @@
   --hero-gradient-start: #a92a48;
   --hero-gradient-end: #741126;
   --hero-highlight: rgba(255, 238, 231, 0.28);
+  --lecture-tab-metal: #eb9958;
+  --lecture-tab-metal-light: #fff3d9;
+  --lecture-tab-highlight: #ee8f85;
   --active-surface: color-mix(in srgb, var(--primary) 11%, var(--surface));
   --button-shadow: 0 10px 22px color-mix(in srgb, var(--primary) 22%, transparent);
 
@@ -2125,6 +2128,20 @@ html, body { overflow-x: hidden; }
 @media (max-width: 380px) { .bottom-nav a { padding-inline: 1px; font-size: 0.66rem; } }
 .bottom-nav a[aria-current="page"] { color: var(--primary); }
 .bottom-nav a svg { width: 20px; height: 20px; }
+
+.bottom-nav a .lecture-tab-icon {
+  width: 54px;
+  height: 54px;
+  max-width: 100%;
+  flex: none;
+  overflow: visible;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 52%,
+    color-mix(in srgb, var(--lecture-tab-metal) 46%, transparent),
+    color-mix(in srgb, var(--primary) 22%, transparent) 50%,
+    transparent 74%);
+  filter: drop-shadow(0 2px 5px color-mix(in srgb, var(--primary) 34%, transparent));
+}
 
 @media (max-width: 700px) {
   .app { padding-inline: 14px; }
