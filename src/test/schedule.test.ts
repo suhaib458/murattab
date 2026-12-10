@@ -178,6 +178,13 @@ describe("الجدول ومنطق المجال في مرتب", () => {
       const s2 = { ...baseSession, startsAt: "10:00", endsAt: "11:00" };
       expect(calculateFreeTimeSlots([s1, s2])).toHaveLength(0);
     });
+
+    it("لا يعتبر الوقت المشغول بمحاضرة متداخلة فترة فراغ", () => {
+      const long = { ...baseSession, id: "long", startsAt: "08:00", endsAt: "12:00" };
+      const nested = { ...baseSession, id: "nested", startsAt: "09:00", endsAt: "10:00" };
+      const next = { ...baseSession, id: "next", startsAt: "13:00", endsAt: "14:00" };
+      expect(calculateFreeTimeSlots([next, nested, long])).toEqual([{ startsAt: "12:00", endsAt: "13:00", durationMinutes: 60 }]);
+    });
   });
 
   describe("التحقق من صحة النماذج (Zod Schemas)", () => {
