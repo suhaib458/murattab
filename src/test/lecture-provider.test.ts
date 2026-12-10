@@ -15,7 +15,9 @@ describe("lecture provider", () => {
     const call = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
     expect(call[0]).not.toContain("test-key");
     expect(call[1].cache).toBe("no-store");
-    expect(JSON.parse(String(call[1].body)).contents[0].parts[1].inlineData.mimeType).toBe("audio/wav");
+    const body = JSON.parse(String(call[1].body));
+    expect(body.contents[0].parts[1].inlineData.mimeType).toBe("audio/wav");
+    expect(body.systemInstruction).toBeUndefined();
   });
   it("validates structured study material and preserves the original transcript", async () => {
     const output = JSON.stringify({ summary: "ملخص", concepts: ["مفهوم"], questions: [{ question: "س؟", answer: "ج" }], flashcards: [{ front: "أ", back: "ب" }] });
