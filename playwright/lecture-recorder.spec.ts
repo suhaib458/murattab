@@ -51,6 +51,15 @@ test("ترتيب التبويبات على شاشة صغيرة وفتح محاض
   await page.goto("/settings");
   const settingsLink = page.getByRole("link", { name: "محاضراتي افتح مسجّل المحاضرات الذكي.", exact: true });
   await expect(settingsLink).toHaveAttribute("href", "/lectures", { timeout: 15000 });
+  const about = page.getByLabel("حول التطبيق");
+  for (const network of ["instagram", "linkedin"]) {
+    const logo = about.locator(`img[src="/brand/${network}.png"]`);
+    await logo.scrollIntoViewIfNeeded();
+    await expect.poll(() => logo.evaluate((element: HTMLImageElement) => {
+      const { width, height } = element.getBoundingClientRect();
+      return element.complete && element.naturalWidth > 0 && width === 18 && height === 18;
+    })).toBe(true);
+  }
   await expect(page.getByRole("button", { name: "ابدأ التسجيل" })).toHaveCount(0);
   const nav = page.locator(".bottom-nav");
   await expect(nav).toBeVisible({ timeout: 15000 });
@@ -68,6 +77,10 @@ test("ترتيب التبويبات على شاشة صغيرة وفتح محاض
   expect(positions.every(({ left, right, fits }, index) => fits && left >= 0 && right <= 320 && (index === 0 || right <= positions[index - 1].left))).toBe(true);
   await microphone.tap();
   await expect(page).toHaveURL(/\/lectures$/);
+  await expect(page.getByRole("heading", { name: "محاضراتي" })).toBeVisible();
+  await expect.poll(() => page.locator(".lectures-hero img").evaluate((element: HTMLImageElement) =>
+    element.complete && element.naturalWidth > 0
+  )).toBe(true);
   await expect(microphone).toHaveAttribute("aria-current", "page");
   await expect.poll(async () => nav.evaluate(element => {
     const thumb = element.querySelector(".bottom-nav-glass-thumb")!.getBoundingClientRect();

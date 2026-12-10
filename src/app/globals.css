@@ -2090,13 +2090,123 @@ html, body { overflow-x: hidden; }
 .settings-row .row-icon { width: 38px; height: 38px; border-radius: 14px; background: color-mix(in srgb, var(--primary) 9%, var(--surface)); }
 .settings-row .row-body h2 { font-size: 1rem; }
 
+.lectures-page {
+  --lecture-rose: color-mix(in srgb, var(--primary) 13%, var(--surface));
+  --lecture-ink: color-mix(in srgb, var(--primary) 72%, var(--foreground));
+  --lecture-edge: color-mix(in srgb, var(--hero-gradient-start) 43%, var(--primary-foreground));
+  --lecture-button-text: #fffaf8;
+  position: relative;
+  isolation: isolate;
+}
+.lectures-page::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 115% 53% at 59% 31%, var(--background) 99%, transparent 100%),
+    radial-gradient(ellipse 124% 45% at 17% 40%, var(--lecture-rose) 99%, transparent 100%),
+    radial-gradient(ellipse 107% 36% at 93% 52%, color-mix(in srgb, var(--primary) 24%, var(--surface)) 99%, transparent 100%),
+    linear-gradient(165deg, var(--background) 44%, var(--hero-gradient-start) 82%, var(--lecture-rose));
+}
+.lectures-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  padding-inline: clamp(4px, 2vw, 18px);
+}
+.lectures-hero h1 {
+  position: relative;
+  justify-self: start;
+  margin: 0;
+  color: var(--lecture-ink);
+  font-size: clamp(1.65rem, 8vw, 3.5rem);
+  line-height: 1.2;
+}
+.lectures-hero h1::after {
+  content: "";
+  position: absolute;
+  inset-inline: 2% 12%;
+  top: calc(100% + .25em);
+  height: .3em;
+  border-top: .1em solid var(--hero-gradient-start);
+  border-radius: 50%;
+  mask-image: linear-gradient(to left, transparent, var(--foreground) 80%);
+}
+.lectures-hero img { display: block; width: 100%; height: auto; }
 .lecture-recorder {
   display: grid;
-  gap: 14px;
-  padding: clamp(14px, 4vw, 24px);
+  gap: clamp(15px, 4vw, 28px);
+  padding: clamp(16px, 4.5vw, 32px);
   overflow-wrap: anywhere;
+  border: 1px solid var(--glass-border);
+  border-radius: clamp(24px, 7vw, 39px);
+  background: linear-gradient(145deg, var(--glass-bg-strong), color-mix(in srgb, var(--lecture-rose) 72%, transparent));
+  box-shadow: var(--glass-shadow), inset 0 0 16px var(--glass-border-soft);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
 }
 .lecture-recorder :is(h2, p, ul, .actions) { margin: 0; }
+.lecture-recorder > p,
+.lecture-recording-consent { font-size: clamp(.875rem, 3.85vw, 1.125rem); line-height: 1.65; }
+.lecture-recording-heading,
+.lecture-recording-start.button {
+  color: var(--lecture-button-text);
+  background: linear-gradient(150deg, var(--hero-gradient-start), var(--hero-gradient-end) 68%, var(--hero-gradient-start));
+  border: 1px solid var(--lecture-edge);
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 10px var(--hero-highlight), var(--button-shadow);
+}
+.lecture-recording-heading {
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 15px;
+  font-size: clamp(1rem, 4.5vw, 1.45rem);
+  line-height: 1.35;
+}
+.lecture-recording-heading svg,
+.lecture-recording-start > svg { width: 1.2em; height: 1.2em; flex: none; }
+.lecture-recorder .lecture-recording-note {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 13px;
+  border-radius: var(--radius-lg);
+  color: var(--lecture-ink);
+  background: var(--lecture-rose);
+  font-size: clamp(.78rem, 3.25vw, 1rem);
+  font-weight: 600;
+}
+.lecture-recording-note svg { width: 26px; height: 26px; flex: none; }
+.lecture-recording-note span { flex: 1; padding-inline-end: 10px; border-inline-end: 1px solid var(--lecture-edge); }
+.lecture-recording-consent { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.lecture-recording-consent input {
+  width: 17px;
+  height: 17px;
+  margin: .3em 0 0;
+  flex: none;
+  accent-color: var(--primary);
+}
+.lecture-recording-start.button {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 14px;
+  font-size: clamp(1rem, 4.6vw, 1.45rem);
+}
+.lecture-recording-start.button:disabled { opacity: .76; }
+.lecture-recording-start-icon {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  border-inline-start: 1px solid var(--lecture-edge);
+}
+.lecture-recording-start-icon svg { width: 29px; height: 29px; }
 .lecture-recorder audio { max-width: 100%; }
 .lecture-recorder [role="timer"] { font-variant-numeric: tabular-nums; }
 .lecture-results { display: grid; gap: 14px; }
