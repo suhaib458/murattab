@@ -59,9 +59,9 @@ async function markInboxNotificationRead(id) {
   });
 }
 
-async function notifyOpenPages(notification) {
+async function notifyOpenPages() {
   const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-  clients.forEach((client) => client.postMessage({ type: "murattab:push-received", notification }));
+  clients.forEach((client) => client.postMessage({ type: "murattab:push-received" }));
 }
 
 self.addEventListener("install", (event) => {
@@ -203,7 +203,7 @@ self.addEventListener("push", (event) => {
         renotify: false,
         data: { url, id }
       })
-    ]).then(() => notifyOpenPages({ title, body, tag }))
+    ]).then(() => notifyOpenPages())
   );
 });
 
