@@ -32,6 +32,7 @@ import { MurattabProvider, type MurattabContextValue } from "@/components/muratt
 import { refreshPushRegistration, syncPushReminders } from "@/features/notifications/push-client";
 import { FirstRunPushPrompt } from "@/features/notifications/components/first-run-push-prompt";
 import { NotificationInboxButton } from "@/features/notifications/components/notification-inbox-button";
+import { ForegroundAlarm } from "@/features/notifications/components/foreground-alarm";
 
 const repo = new LocalScheduleRepository();
 
@@ -469,6 +470,7 @@ export function MurattabApp({ children }: { children?: React.ReactNode } = {}) {
             ))}
           </nav>
         </header>
+        <ForegroundAlarm />
         {contextValue ? (
           <MurattabProvider value={contextValue}>
             {content}

@@ -24,6 +24,7 @@ type CourseForm = {
   room: string;
   reminder: boolean;
   minutesBefore: number;
+  additionalMinutesBefore: string;
 };
 
 const repo = new LocalScheduleRepository();
@@ -65,7 +66,8 @@ export function CourseDialog({
       endsAt: defaultEndsAt,
       room: defaultRoom,
       reminder: defaultReminder,
-      minutesBefore: defaultMinutesBefore
+      minutesBefore: defaultMinutesBefore,
+      additionalMinutesBefore: (courseToEdit?.reminder.additionalMinutesBefore ?? []).join(", ")
     }
   });
 
@@ -91,7 +93,8 @@ export function CourseDialog({
       name: values.name.trim(),
       reminder: {
         enabled: values.reminder,
-        minutesBefore: Number(values.minutesBefore)
+        minutesBefore: Number(values.minutesBefore),
+        additionalMinutesBefore: values.additionalMinutesBefore.trim() ? [...new Set(values.additionalMinutesBefore.split(",").map((value) => Number(value.trim())))].filter((value) => value !== Number(values.minutesBefore)) : []
       },
       createdAt: courseToEdit?.createdAt ?? new Date().toISOString()
     };
@@ -220,6 +223,12 @@ export function CourseDialog({
               max="10080"
               {...register("minutesBefore", { valueAsNumber: true })}
             />
+          </label>
+
+          <label className="field">
+            تذكيرات إضافية بالدقائق (اختياري، حتى 5 أوقات مفصولة بفواصل إنجليزية)
+            <input type="text" inputMode="text" placeholder="5, 20, 60" {...register("additionalMinutesBefore", { validate: (value) => !value.trim() || (/^\s*\d+\s*(,\s*\d+\s*){0,4}$/.test(value) && value.split(",").every((part) => Number(part) <= 10080)) || "أدخل حتى 5 أعداد صحيحة من 0 إلى 10080 مفصولة بفواصل." })} />
+            {errors.additionalMinutesBefore && <span role="alert">{errors.additionalMinutesBefore.message}</span>}
           </label>
 
           <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
