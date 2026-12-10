@@ -35,8 +35,8 @@ test("يطلب الموافقة قبل طلب الميكروفون ويعرض ا
     if (typeof MediaRecorder === "undefined") Object.defineProperty(window, "MediaRecorder", { value: class {} });
     Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia: () => { sessionStorage.setItem("mic-requested", "yes"); return Promise.reject(new Error("denied")); } } });
   });
-  await page.goto("/settings");
-  const start = page.getByRole("button", { name: "بدء التسجيل" });
+  await page.goto("/lectures");
+  const start = page.getByRole("button", { name: "ابدأ التسجيل" });
   await expect(start).toBeDisabled({ timeout: 15000 });
   expect(await page.evaluate(() => sessionStorage.getItem("mic-requested"))).toBeNull();
   await page.getByRole("checkbox", { name: /أؤكد أنني حصلت على موافقة/ }).check();
@@ -45,10 +45,43 @@ test("يطلب الموافقة قبل طلب الميكروفون ويعرض ا
   expect(await page.evaluate(() => sessionStorage.getItem("mic-requested"))).toBe("yes");
 });
 
+test("ترتيب التبويبات على شاشة صغيرة وفتح محاضراتي دون تسجيل", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "التنقل السفلي يظهر على الهاتف");
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/settings");
+  const settingsLink = page.getByRole("link", { name: "محاضراتي افتح مسجّل المحاضرات الذكي.", exact: true });
+  await expect(settingsLink).toHaveAttribute("href", "/lectures", { timeout: 15000 });
+  await expect(page.getByRole("button", { name: "ابدأ التسجيل" })).toHaveCount(0);
+  const nav = page.locator(".bottom-nav");
+  await expect(nav).toBeVisible({ timeout: 15000 });
+  await expect(nav.locator("a")).toHaveText(["الرئيسية", "جدولي", "محاضراتي", "التقويم", "الإعدادات"]);
+  const positions = await nav.locator("a").evaluateAll(links => links.map(link => {
+    const bounds = link.getBoundingClientRect();
+    const label = document.createRange();
+    label.selectNodeContents(link.querySelector("span")!);
+    const text = label.getBoundingClientRect();
+    return { left: bounds.left, right: bounds.right, fits: text.left >= bounds.left && text.right <= bounds.right };
+  }));
+  expect(positions.every(({ left, right, fits }, index) => fits && left >= 0 && right <= 320 && (index === 0 || right <= positions[index - 1].left))).toBe(true);
+  await nav.getByRole("link", { name: "محاضراتي" }).tap();
+  await expect(page).toHaveURL(/\/lectures$/);
+  await expect(nav.getByRole("link", { name: "محاضراتي" })).toHaveAttribute("aria-current", "page");
+  await expect.poll(async () => nav.evaluate(element => {
+    const thumb = element.querySelector(".bottom-nav-glass-thumb")!.getBoundingClientRect();
+    const active = element.querySelector('[aria-current="page"]')!.getBoundingClientRect();
+    return Math.abs(active.left - thumb.left);
+  })).toBeLessThan(2);
+  await expect(page.getByRole("button", { name: "ابدأ التسجيل" })).toBeDisabled();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test.describe("recording and analysis", () => {
   test("records in the browser and uploads only after separate consent", async ({ page, browserName }) => {
     test.skip(browserName !== "chromium", "Chromium fake microphone is used for this test.");
     const actions: string[] = [];
+    let transcribeAttempts = 0;
+    let releaseFirstRequest!: () => void;
+    const firstRequest = new Promise<void>(resolve => { releaseFirstRequest = resolve; });
     await page.route("**/api/lecture/analyze", async route => {
       if (route.request().method() === "GET") return route.fulfill({ json: { available: true } });
       const body = route.request().postDataBuffer();
@@ -66,6 +99,12 @@ test.describe("recording and analysis", () => {
         const data = Buffer.from(await (audio as Blob).arrayBuffer());
         expect(data.subarray(0, 4).toString()).toBe("RIFF");
         expect(data.readUInt32LE(40)).toBeGreaterThan(0);
+        transcribeAttempts++;
+        if (transcribeAttempts === 1) {
+          await firstRequest;
+          return route.abort().catch(() => {});
+        }
+        if (transcribeAttempts === 2) return route.fulfill({ status: 503, json: { error: "تعذّر التحليل" } });
         return route.fulfill({ json: { result: "تستخدم الدالة لجمع الأعداد." } });
       }
       expect(form.get("transcript")).toBe("تستخدم الدالة لجمع الأعداد.");
@@ -77,24 +116,57 @@ test.describe("recording and analysis", () => {
     });
     const response = await page.goto("/settings");
     expect(response?.headers()["permissions-policy"]).toContain("microphone=(self)");
+    await page.getByRole("link", { name: "محاضراتي افتح مسجّل المحاضرات الذكي.", exact: true }).click({ timeout: 15000 });
     await page.getByRole("checkbox", { name: /أؤكد أنني حصلت على موافقة/ }).check();
-    await page.getByRole("button", { name: "بدء التسجيل" }).click();
-    await expect(page.getByText("جارٍ التسجيل", { exact: true })).toBeVisible();
-    await page.waitForTimeout(1250); // Give MediaRecorder one timeslice from the fake microphone.
+    await page.getByRole("button", { name: "ابدأ التسجيل" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "جارٍ التسجيل" })).toBeVisible();
+    await expect(page.getByRole("timer")).toHaveText("00:01");
     await page.getByRole("button", { name: "إيقاف التسجيل" }).click();
     await expect(page.getByRole("link", { name: "حفظ التسجيل" })).toBeVisible();
-    const analyze = page.getByRole("button", { name: "حلّل التسجيل" });
+    await expect(page.getByLabel("معاينة تسجيل المحاضرة")).toHaveAttribute("src", /^blob:/);
+    const verifyLeaveWarning = async () => {
+      const dialog = await page.waitForEvent("dialog", { timeout: 5000 });
+      await dialog.dismiss();
+      expect(dialog.message()).toContain("قد يضيع التسجيل المؤقت");
+    };
+    await Promise.all([verifyLeaveWarning(), page.evaluate(() => history.back())]);
+    await expect(page).toHaveURL(/\/lectures$/);
+    await Promise.all([verifyLeaveWarning(), page.getByRole("navigation", { name: "التنقل الرئيسي", exact: true }).getByRole("link", { name: "الإعدادات" }).click()]);
+    await expect(page).toHaveURL(/\/lectures$/);
+    await expect(page.getByLabel("معاينة تسجيل المحاضرة")).toBeVisible();
+    const analyze = page.getByRole("button", { name: "إرسال للتلخيص" });
     await expect(analyze).toBeDisabled();
     expect(actions).toEqual([]);
     await page.getByRole("checkbox", { name: /أوافق على الإرسال إلى Google/ }).check();
+    expect(actions).toEqual([]);
+    await analyze.click();
+    try {
+      await expect.poll(() => actions).toEqual(["transcribe"]);
+      await expect(page.getByRole("status").filter({ hasText: "جارٍ تجهيز الصوت" })).toBeVisible();
+      await page.getByRole("button", { name: "إلغاء التحليل" }).click();
+      await expect(page.getByRole("alert").filter({ hasText: "أُلغي التحليل" })).toBeVisible();
+      await expect(page.getByLabel("معاينة تسجيل المحاضرة")).toBeVisible();
+    } finally {
+      releaseFirstRequest();
+    }
+    await analyze.click();
+    await expect(page.getByRole("alert").filter({ hasText: "تعذّر التحليل" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "حفظ التسجيل" })).toBeVisible();
     await analyze.click();
     const result = page.getByRole("region", { name: "نتائج المحاضرة" });
     await expect(result).toContainText("مثال على الجمع");
     await expect(result).toContainText("ماذا تفعل الدالة؟");
-    await expect(result).toContainText("بطاقات المراجعة");
-    expect(actions).toEqual(["transcribe", "analyze"]);
+    await expect(result.getByRole("heading", { level: 3 })).toHaveText([
+      "النص المفرّغ", "الملخّص", "المفاهيم الرئيسية", "أسئلة المراجعة", "بطاقات المراجعة"
+    ]);
+    expect(actions).toEqual(["transcribe", "transcribe", "transcribe", "analyze"]);
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("link", { name: "حفظ التسجيل" }).click()
+    ]);
+    expect(download.suggestedFilename()).toMatch(/^lecture\.(m4a|webm)$/);
     await page.getByRole("button", { name: "حذف التسجيل المؤقت" }).click();
     await expect(result).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "بدء التسجيل" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "ابدأ التسجيل" })).toBeDisabled();
   });
 });

@@ -11,7 +11,7 @@ import { PushNotificationSettings } from "@/features/notifications/components/pu
 import { BroadcastNotificationSettings } from "@/features/notifications/components/broadcast-notification-settings";
 import { disablePushNotifications } from "@/features/notifications/push-client";
 import { GlassSwipeSelector } from "@/components/shared/glass-swipe-selector";
-import { LectureRecorder } from "@/features/lecture-recorder/components/lecture-recorder";
+import { NavIcon } from "@/components/shared/nav-icon";
 
 const repo = new LocalScheduleRepository();
 
@@ -254,7 +254,20 @@ export function SettingsView({
         </Link>
       </div>
 
-      <LectureRecorder />
+      <div className="settings-group">
+        <Link href="/lectures" className="settings-row">
+          <span className="row-icon" aria-hidden="true"><NavIcon name="microphone" /></span>
+          <div className="row-body">
+            <h2>محاضراتي</h2>
+            <p>افتح مسجّل المحاضرات الذكي.</p>
+          </div>
+          <span className="row-chevron" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" width="18" height="18">
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </span>
+        </Link>
+      </div>
       <div className="settings-group" aria-label="البيانات والنسخ الاحتياطي">
         <h3>البيانات والنسخ الاحتياطي</h3>
         <button type="button" className="settings-row" onClick={download}>

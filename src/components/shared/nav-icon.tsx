@@ -1,6 +1,8 @@
-export function NavIcon({ name }: { name: "home" | "schedule" | "calendar" | "settings" }) {
+export function NavIcon({ name }: { name: "home" | "schedule" | "microphone" | "calendar" | "settings" }) {
   const common = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
   switch (name) {
+    case "microphone":
+      return <svg {...common}><rect x="9" y="3" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6" /></svg>;
     case "home":
       return (
         <svg {...common}>
