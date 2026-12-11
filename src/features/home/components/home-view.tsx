@@ -18,6 +18,7 @@ import {
   sortSessions
 } from "@/domain/schedule";
 import { SessionList } from "@/components/shared/session-list";
+import { DesktopHomeOverview } from "./desktop-home-overview";
 
 export function HomeView({ data }: { data: AppSnapshot }) {
   // Local real-time clock: updates every 30 seconds to refresh active/upcoming state
@@ -101,7 +102,7 @@ export function HomeView({ data }: { data: AppSnapshot }) {
   );
 
   return (
-    <>
+    <div className="home-view">
       <section className="hero">
         <div className="next-card" aria-live="polite" data-tour="next-class">
           {hasNoSchedule ? (
@@ -208,6 +209,8 @@ export function HomeView({ data }: { data: AppSnapshot }) {
           )}
         </div>
       </section>
+
+      <DesktopHomeOverview data={data} now={now} />
 
       {/* DAILY SUMMARY CHIPS (when today has sessions) */}
       {todaySessions.length > 0 && (
@@ -319,6 +322,6 @@ export function HomeView({ data }: { data: AppSnapshot }) {
           }
         />
       </section>
-    </>
+    </div>
   );
 }

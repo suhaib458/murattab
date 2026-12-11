@@ -467,6 +467,10 @@ export function MurattabApp({ children }: { children?: React.ReactNode } = {}) {
           </Link>
           <div className="topbar-actions">
             <NotificationInboxButton />
+            {data?.profile && <Link className="desktop-profile-link" href="/settings" aria-label="الملف الشخصي والإعدادات">
+              <span aria-hidden="true">{data.profile.name.trim().slice(0, 1)}</span>
+              <span aria-hidden="true">⌄</span>
+            </Link>}
           </div>
           <nav className="nav" aria-label="التنقل الرئيسي">
             {navigation.map((item) => (
@@ -477,6 +481,7 @@ export function MurattabApp({ children }: { children?: React.ReactNode } = {}) {
                 aria-current={active === item.href ? "page" : undefined}
                 data-tour={`${item.tourKey}-nav`}
               >
+                <span className="desktop-topnav-icon" aria-hidden="true"><NavIcon name={item.icon} /></span>
                 {item.label}
               </Link>
             ))}

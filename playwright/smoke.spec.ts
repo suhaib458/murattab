@@ -493,11 +493,21 @@ test("Phase 4.1: Home تعرض ذكاء اليوم (المحاضرة الحال�
   await expect(hero.getByText("برمجة الويب")).toBeVisible();
   await expect(hero.locator(".hero-status-pill")).toHaveText("متبقي 30 دقيقة");
 
-  // 2. Daily summary chips are visible
-  const summary = page.locator(".daily-summary");
-  await expect(summary).toBeVisible();
-  await expect(summary.getByText("2 محاضرات")).toBeVisible();
-  await expect(summary.getByText("2 متبقية")).toBeVisible();
+  // The desktop overview uses the same schedule data in its weekly layout.
+  if ((page.viewportSize()?.width ?? 0) >= 1024) {
+    await expect(page.getByLabel("ملخص الأسبوع المحدد")).toBeVisible();
+    await expect(page.getByLabel("تفاصيل اليوم المحدد")).toContainText("برمجة الويب");
+    const week = page.getByLabel("أسبوعك الدراسي");
+    await expect(week.locator(".desktop-week-days button")).toHaveCount(7);
+    await week.getByRole("button", { name: "الأسبوع التالي" }).click();
+    await week.getByRole("button", { name: "الأسبوع السابق" }).click();
+    await expect(page.getByLabel("تفاصيل اليوم المحدد")).toContainText("برمجة الويب");
+  } else {
+    const summary = page.locator(".daily-summary");
+    await expect(summary).toBeVisible();
+    await expect(summary.getByText("2 محاضرات")).toBeVisible();
+    await expect(summary.getByText("2 متبقية")).toBeVisible();
+  }
 
   // 3. Free-time card displays upcoming break
   const freeTime = page.locator(".free-time-card");
