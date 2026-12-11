@@ -91,6 +91,28 @@ test("ترتيب التبويبات على شاشة صغيرة وفتح محاض
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test("إطار التنقل ثابت بين صفحات اللابتوب", async ({ page, isMobile }) => {
+  test.skip(isMobile, "هذا التنسيق خاص بشاشة اللابتوب");
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto("/");
+  const navigation = page.getByRole("navigation", { name: "التنقل الرئيسي", exact: true });
+  await expect(navigation).toBeVisible({ timeout: 15000 });
+  const initial = await page.locator(".topbar").boundingBox();
+  for (const [name, url] of [["جدولي", "/schedule"], ["محاضراتي", "/lectures"], ["التقويم", "/calendar"], ["الإعدادات", "/settings"], ["الرئيسية", "/"]]) {
+    await navigation.getByRole("link", { name, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`${url === "/" ? "\\/$" : url + "$"}`));
+    const bounds = await page.locator(".topbar").boundingBox();
+    expect(bounds?.x).toBeCloseTo(initial!.x, 0);
+    expect(bounds?.width).toBeCloseTo(initial!.width, 0);
+    expect(bounds?.height).toBeCloseTo(initial!.height, 0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    if (url === "/lectures") {
+      await expect(page.getByLabel("أدوات المحاضرة")).toBeVisible();
+      await expect(page.getByRole("button", { name: "ابدأ التسجيل" })).toBeDisabled();
+    }
+  }
+});
+
 test.describe("recording and analysis", () => {
   test("records in the browser and uploads only after separate consent", async ({ page, browserName }) => {
     test.skip(browserName !== "chromium", "Chromium fake microphone is used for this test.");

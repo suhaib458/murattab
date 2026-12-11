@@ -182,7 +182,7 @@ export function LectureRecorder() {
     }
   }
 
-  return <section className="settings-group lecture-recorder" aria-labelledby="lecture-recording-heading" data-unsaved-recording={unsaved}>
+  return <section className="settings-group lecture-recorder" aria-labelledby="lecture-recording-heading" data-recording-state={status} data-unsaved-recording={unsaved}>
     <h2 id="lecture-recording-heading" className="lecture-recording-heading">
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
         <path d="M2 11v2m4-5v8m4-12v16m4-18v20m4-15v10m4-6v2" />
