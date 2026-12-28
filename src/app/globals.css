@@ -2336,6 +2336,17 @@ html, body { overflow-x: hidden; }
 .lecture-results li + li { margin-top: 8px; }
 .lecture-transcript { white-space: pre-wrap; }
 
+.study-workbench { padding: 24px; margin-top: 24px; overflow-wrap: anywhere; }
+.study-workbench form, .study-workbench fieldset, .study-results { display: grid; gap: 14px; }
+.study-workbench fieldset { min-width: 0; margin: 0; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-md); }
+.study-workbench label { display: grid; gap: 8px; }
+.study-workbench .study-consent, .study-workbench .study-answer { display: flex; align-items: start; gap: 8px; }
+.study-workbench input[type="checkbox"], .study-workbench input[type="radio"] { flex: none; width: 18px; height: 18px; accent-color: var(--primary); }
+.study-workbench :is(input, select, textarea) { max-width: 100%; min-width: 0; }
+.study-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; }
+.study-results { margin-top: 24px; }
+.study-results details { padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--glass-bg); }
+
 .desktop-lectures-intro, .desktop-lecture-storage { display: none; }
 
 @media (min-width: 1024px) {

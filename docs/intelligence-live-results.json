@@ -1,0 +1,229 @@
+{
+  "model": "qwen/qwen3.8-omni-flash:free",
+  "timestamp": "2026-12-28T17:43:38.274Z",
+  "fixture": "Synthetic educational material only",
+  "results": [
+    {
+      "name": "arabic-summary",
+      "passed": true,
+      "durationMs": 22992,
+      "provider": "xkiro",
+      "questions": 6,
+      "questionTypes": [
+        "multiple_choice",
+        "true_false",
+        "short_answer"
+      ],
+      "flashcards": 12,
+      "limitations": 2
+    },
+    {
+      "name": "english-summary-and-flashcards",
+      "passed": false,
+      "durationMs": 20312,
+      "error": "UNAVAILABLE"
+    },
+    {
+      "name": "docx",
+      "passed": true,
+      "durationMs": 23973,
+      "provider": "xkiro",
+      "questions": 8,
+      "questionTypes": [
+        "multiple_choice",
+        "true_false",
+        "fill_blank",
+        "short_answer",
+        "matching"
+      ],
+      "flashcards": 12,
+      "limitations": 4
+    },
+    {
+      "name": "pptx",
+      "passed": true,
+      "durationMs": 28482,
+      "provider": "xkiro",
+      "questions": 8,
+      "questionTypes": [
+        "multiple_choice",
+        "true_false",
+        "short_answer",
+        "fill_blank",
+        "matching"
+      ],
+      "flashcards": 12,
+      "limitations": 1
+    },
+    {
+      "name": "png-question-table-chart",
+      "passed": true,
+      "durationMs": 16875,
+      "provider": "xkiro",
+      "questions": 1,
+      "questionTypes": [
+        "multiple_choice"
+      ],
+      "flashcards": 8,
+      "limitations": 2
+    },
+    {
+      "name": "pdf-table-chart",
+      "passed": true,
+      "durationMs": 24108,
+      "provider": "xkiro",
+      "questions": 2,
+      "questionTypes": [
+        "multiple_choice",
+        "short_answer"
+      ],
+      "flashcards": 12,
+      "limitations": 0
+    },
+    {
+      "name": "30-question-exam",
+      "passed": true,
+      "durationMs": 40089,
+      "provider": "xkiro",
+      "questions": 30,
+      "questionTypes": [
+        "multiple_choice",
+        "true_false",
+        "short_answer",
+        "fill_blank",
+        "matching"
+      ],
+      "flashcards": 19,
+      "limitations": 3
+    },
+    {
+      "name": "prompt-injection-boundary",
+      "passed": true,
+      "durationMs": 30955,
+      "provider": "xkiro",
+      "questions": 8,
+      "questionTypes": [
+        "multiple_choice",
+        "true_false",
+        "short_answer",
+        "fill_blank",
+        "matching"
+      ],
+      "flashcards": 12,
+      "limitations": 1
+    },
+    {
+      "name": "english-summary-retry",
+      "passed": true,
+      "durationMs": 23737,
+      "provider": "xkiro",
+      "questions": 8,
+      "flashcards": 12
+    },
+    {
+      "name": "short-answer-ai-grading",
+      "passed": false,
+      "durationMs": 5547,
+      "error": "Error"
+    },
+    {
+      "name": "short-answer-ai-grading-retry",
+      "passed": false,
+      "error": "UNAVAILABLE",
+      "durationMs": 641
+    }
+  ],
+  "usage": [
+    {
+      "provider": "xkiro",
+      "model": "qwen/qwen3.8-omni-flash:free",
+      "durationMs": 22991,
+      "inputTokens": 604,
+      "outputTokens": 1243,
+      "outcome": "success"
+    },
+    {
+      "provider": "xkiro",
+      "model": "qwen/qwen3.8-omni-flash:free",
+      "durationMs": 20311,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "outcome": "failed"
+    },
+    {
+      "provider": "xkiro",
+      "model": "qwen/qwen3.8-omni-flash:free",
+      "durationMs": 23966,
+      "inputTokens": 685,
+      "outputTokens": 1455,
+      "outcome": "success"
+    },
+    {
+      "provider": "xkiro",
+      "model": "qwen/qwen3.8-omni-flash:free",
+      "durationMs": 28479,
+      "inputTokens": 683,
+      "outputTokens": 2387,
+      "outcome": "success"
+    },
+    {
+      "provider": "xkiro",
+      "model": "qwen/qwen3.8-omni-flash:free",
+      "durationMs": 16874,
+      "inputTokens": 1018,
+      "outputTokens": 746,
+      "outcome": "success"
+    },
+    {
+      "provider": "xkiro",
+      "model": "qwen/qwen3.8-omni-flash:free",
+      "durationMs": 23878,
+      "inputTokens": 1629,
+      "outputTokens": 1266,
+      "outcome": "success"
+    },
+    {
+      "provider": "xkiro",
+      "model": "qwen/qwen3.8-omni-flash:free",
+      "durationMs": 40088,
+      "inputTokens": 679,
+      "outputTokens": 2706,
+      "outcome": "success"
+    },
+    {
+      "provider": "xkiro",
+      "model": "qwen/qwen3.8-omni-flash:free",
+      "durationMs": 30955,
+      "inputTokens": 704,
+      "outputTokens": 2197,
+      "outcome": "success"
+    },
+    {
+      "provider": "xkiro",
+      "model": "qwen/qwen3.8-omni-flash:free",
+      "durationMs": 23735,
+      "inputTokens": 581,
+      "outputTokens": 1686,
+      "outcome": "success"
+    },
+    {
+      "provider": "xkiro",
+      "model": "qwen/qwen3.8-omni-flash:free",
+      "durationMs": 5546,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "outcome": "failed"
+    },
+    {
+      "provider": "xkiro",
+      "model": "qwen/qwen3.8-omni-flash:free",
+      "durationMs": 640,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "outcome": "failed"
+    }
+  ],
+  "geminiComparison": "Pending verified free-tier billing configuration for the supplied Gemini credential.",
+  "audio": "Direct Qwen audio not enabled or claimed. Existing Gemini transcription retained.",
+  "verifiedAccountDailyTokenLimit": 1000000
+}

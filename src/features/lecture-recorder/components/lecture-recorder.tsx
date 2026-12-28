@@ -13,7 +13,7 @@ type HistoryNavigationEvent = Event & {
   destination: { sameDocument: boolean; url: string };
 };
 
-export function LectureRecorder() {
+export function LectureRecorder({ intelligence = false }: { intelligence?: boolean } = {}) {
   const [consent, setConsent] = useState(false);
   const [status, setStatus] = useState<"idle" | "requesting" | "recording" | "stopping" | "ready">("idle");
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
@@ -221,8 +221,8 @@ export function LectureRecorder() {
       <audio controls src={audioUrl} aria-label="معاينة تسجيل المحاضرة" />
       <div className="actions"><a className="button secondary" href={audioUrl} download={mime.includes("mp4") ? "lecture.m4a" : "lecture.webm"} onClick={() => setSaved(true)}>حفظ التسجيل</a><button className="button ghost" type="button" disabled={analyzing} onClick={discard}>حذف التسجيل المؤقت</button></div>
       {analysisAvailable ? <>
-        <p className="muted">التحليل التجريبي حتى 3 دقائق. سيُرسل الصوت والنص إلى Google Gemini. قد تستخدم Google المحتوى لتحسين منتجاتها. استخدم أمثلة تعليمية خالية من المعلومات الشخصية أو الحساسة أو السرية.</p>
-        <label><input type="checkbox" checked={analysisConsent} disabled={analyzing} onChange={event => setAnalysisConsent(event.target.checked)} /> أوافق على الإرسال إلى Google وأؤكد أن عمري 18 عامًا أو أكثر، وأن المتحدثين وافقوا على المعالجة وأن التسجيل يخلو من المعلومات الشخصية أو الحساسة أو السرية.</label>
+        <p className="muted">التحليل التجريبي حتى 3 دقائق. {intelligence ? "يُرسل الصوت إلى Google للتفريغ، والنص إلى xKiro/Qwen أو Google للتلخيص. قد يحتفظ xKiro بالطلبات الفاشلة مؤقتًا للتشخيص." : "سيُرسل الصوت والنص إلى Google Gemini."} قد تستخدم Google المحتوى لتحسين منتجاتها. استخدم أمثلة تعليمية خالية من المعلومات الشخصية أو الحساسة أو السرية.</p>
+        <label><input type="checkbox" checked={analysisConsent} disabled={analyzing} onChange={event => setAnalysisConsent(event.target.checked)} /> أوافق على الإرسال إلى {intelligence ? "xKiro وGoogle" : "Google"} وأؤكد أن عمري 18 عامًا أو أكثر، وأن المتحدثين وافقوا على المعالجة وأن التسجيل يخلو من المعلومات الشخصية أو الحساسة أو السرية.</label>
         <div className="actions">{analyzing ? <button className="button ghost" type="button" onClick={() => abort.current?.abort()}>إلغاء التحليل</button> : <button className="button" type="button" disabled={!analysisConsent} onClick={() => void analyze()}>إرسال للتلخيص</button>}</div>
       </> : <p className="muted">{analysisAvailable === null ? "جارٍ التحقق من توفر التحليل…" : "التحليل غير متاح حاليًا. يمكنك حفظ التسجيل على جهازك."}</p>}
       {progress && <p role="status">{progress}</p>}

@@ -175,7 +175,7 @@ test.describe("recording and analysis", () => {
     const analyze = page.getByRole("button", { name: "إرسال للتلخيص" });
     await expect(analyze).toBeDisabled();
     expect(actions).toEqual([]);
-    await page.getByRole("checkbox", { name: /أوافق على الإرسال إلى Google/ }).check();
+    await page.getByRole("checkbox", { name: /أوافق على الإرسال إلى (?:xKiro و)?Google/ }).check();
     expect(actions).toEqual([]);
     await analyze.click();
     try {
@@ -207,4 +207,45 @@ test.describe("recording and analysis", () => {
     await expect(result).toHaveCount(0);
     await expect(page.getByRole("button", { name: "ابدأ التسجيل" })).toBeDisabled();
   });
+});
+
+test("أدوات الدراسة تحفظ المصدر عند الفشل وتعرض الامتحان والبطاقات", async ({ page, isMobile }) => {
+  test.skip(process.env.MURATTAB_INTELLIGENCE_ENABLED !== "true", "يتطلب بناء المعاينة مع تفعيل بوابة الذكاء");
+  if (isMobile) await page.setViewportSize({ width: 320, height: 740 });
+  let fail = true;
+  const requests: string[] = [];
+  await page.route("**/api/intelligence/analyze", async route => {
+    if (route.request().method() === "GET") return route.fulfill({ json: { available: true } });
+    const body = route.request().postDataBuffer()!;
+    const form = await new Request("https://example.test", { method: "POST", headers: { "Content-Type": route.request().headers()["content-type"] }, body: Uint8Array.from(body) }).formData();
+    expect(form.get("consent")).toBe("true");
+    if (form.get("task") === "grade") return route.fulfill({ json: { result: { evaluations: [{ index: 0, correct: true, explanation: "الإجابة متفقة مع المصدر.", practice: "اذكر مثالًا لمتغير." }] } } });
+    requests.push(String(form.get("text")));
+    if (fail) { fail = false; return route.fulfill({ status: 503, json: { error: "تعذّر التحليل التجريبي" } }); }
+    return route.fulfill({ json: { provider: "xkiro", result: {
+      title: "المتغيرات", summary: "المتغير يخزن قيمة.", sections: [], concepts: [],
+      questions: [{ type: "multiple_choice", topic: "المتغيرات", question: "ماذا يخزن المتغير؟", choices: ["قيمة", "لا شيء"], answer: "قيمة", explanation: "حسب المصدر، يخزن المتغير قيمة.", source: "" }],
+      flashcards: [{ front: "ما المتغير؟", back: "مكان يخزن قيمة.", source: "" }], limitations: []
+    } } });
+  });
+  await page.goto("/lectures");
+  const workbench = page.getByRole("region", { name: "أدوات الدراسة الذكية" });
+  await expect(workbench).toBeVisible({ timeout: 15000 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await workbench.getByLabel("أو أدخل المحتوى أو السؤال").fill("المتغير يخزن قيمة.");
+  await workbench.getByRole("checkbox", { name: /أوافق على إرسال المصدر/ }).check();
+  await workbench.getByRole("button", { name: "إنشاء مواد الدراسة" }).click();
+  await expect(workbench.getByRole("status")).toContainText("تعذّر التحليل");
+  await expect(workbench.getByLabel("أو أدخل المحتوى أو السؤال")).toHaveValue("المتغير يخزن قيمة.");
+  await workbench.getByRole("button", { name: "إنشاء مواد الدراسة" }).click();
+  const results = workbench.getByRole("region", { name: "نتائج الدراسة" });
+  await expect(results).toBeVisible();
+  await results.getByRole("radio", { name: "قيمة", exact: true }).check();
+  await results.getByRole("button", { name: "إنهاء الامتحان وعرض النتائج" }).click();
+  await expect(results.getByRole("status")).toContainText("100");
+  await results.getByRole("button", { name: "إرسال الإجابات للتقييم الآلي والتدريب الإضافي" }).click();
+  await expect(results.getByText("الإجابة متفقة مع المصدر.")).toBeVisible();
+  await results.locator("summary").click();
+  await expect(results.getByText("مكان يخزن قيمة.")).toBeVisible();
+  expect(requests).toHaveLength(2);
 });
