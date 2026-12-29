@@ -17,7 +17,7 @@ Configure the reviewed Preview branch with the variables documented in .env.exam
 
 The gateway restricts xKiro to the verified free model and endpoint. Disable the feature flag to restore the original schedule and lecture text paths. Existing recorder eligibility and quotas are preserved. Audio transcription continues through the existing Gemini path. Recorder consent names both providers when the flag is enabled.
 
-The xKiro credential is configured as a Secret specifically for `codex/murattab-intelligence`. Preview still lacks the quota service configuration. The endpoint fails closed until that configuration is supplied. Vercel's existing Production quota credentials are non-readable Secrets, so CLI sign-in alone does not make them available for copying. Supply the approved Preview quota credentials locally, then configure them specifically for the reviewed branch. Do not widen access to production service credentials across arbitrary preview branches.
+The xKiro credential and owner-supplied quota credentials are configured as Secrets specifically for `codex/murattab-intelligence`. Preview GET availability was verified as enabled and available. The quota uses the existing Murattab Supabase project and its existing shared limits. Tests reserve quota slots but do not read or change student records. Existing Production Secrets remain unchanged. Do not widen credential access across arbitrary preview branches.
 
 ## Safety and usage
 
@@ -70,6 +70,10 @@ The supplied Gemini key has no locally verified billing-disabled binding. Live G
 Run pnpm typecheck, pnpm lint, pnpm test, pnpm build and appropriate Playwright checks.
 
 For live checks, use Node's --env-file option with scripts/intelligence-live-check.ts and --live. Credentials are loaded by the process and never printed. The output report contains only synthetic test outcomes and usage metrics.
+
+`scripts/intelligence-integration-check.ts --live` runs a synthetic browser integration against a local build on `http://localhost:3107` (override with `INTELLIGENCE_TEST_BASE_URL`, restricted to local hosts). Start that build with approved server credentials and the feature flag enabled. Use `AI_FALLBACK_PROVIDER=none` for this Qwen-only check. The script never reads credentials itself. It checks real form submission, shared quota, five question types, flashcards, quiz results, separate AI grading, consent/origin rejection, no automatic microphone request, and overflow at 320px and 1440px. `docs/intelligence-integration-results.json` preserves attempts, including an initial 502 followed by a successful run. The exact cause of that first analysis failure was not established. Successful generation took 22.4 seconds and grading took 10.6 seconds.
+
+The Preview deployment reached READY and GET availability returned true, but direct connections from this test machine to its hostname timed out or reset. Consequently the live POST/browser integration above was verified locally against real Qwen and the shared Supabase quota, not against the hosted Preview. Hosted POST verification remains pending an accessible connection.
 
 Physical iOS recording, long recordings, real student documents and wider adversarial prompt robustness need further validation before activation.
 
