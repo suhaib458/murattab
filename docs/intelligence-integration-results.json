@@ -1,0 +1,86 @@
+{
+  "timestamp": "2026-12-29T15:54:04.545Z",
+  "fixture": "Synthetic educational content only",
+  "environment": "local production build with real Qwen and shared quota",
+  "passed": true,
+  "openingDoesNotRequestMicrophone": true,
+  "availability": {
+    "enabled": true,
+    "available": true,
+    "maxBytes": 3000000,
+    "maxPdfPages": 5,
+    "maxSlides": 30
+  },
+  "missingConsentStatus": 400,
+  "foreignOriginStatus": 403,
+  "analysisStatus": 200,
+  "analysisDurationMs": 22378,
+  "provider": "xkiro",
+  "questions": 5,
+  "questionTypes": [
+    "multiple_choice",
+    "true_false",
+    "fill_blank",
+    "short_answer",
+    "matching"
+  ],
+  "flashcards": 4,
+  "gradingStatus": 200,
+  "gradingDurationMs": 10587,
+  "gradedQuestions": 5,
+  "horizontalOverflowAt320px": false,
+  "horizontalOverflowAt1440px": false,
+  "attempts": [
+    {
+      "timestamp": "2026-12-29T15:51:21.601Z",
+      "fixture": "Synthetic educational content only",
+      "environment": "local production build with real Qwen and shared quota",
+      "passed": false,
+      "openingDoesNotRequestMicrophone": true,
+      "availability": {
+        "enabled": true,
+        "available": true,
+        "maxBytes": 3000000,
+        "maxPdfPages": 5,
+        "maxSlides": 30
+      },
+      "missingConsentStatus": 400,
+      "foreignOriginStatus": 403,
+      "analysisStatus": 502,
+      "failure": "Integration assertion or request failed; no source contents or credentials recorded."
+    },
+    {
+      "timestamp": "2026-12-29T15:54:04.545Z",
+      "fixture": "Synthetic educational content only",
+      "environment": "local production build with real Qwen and shared quota",
+      "passed": true,
+      "openingDoesNotRequestMicrophone": true,
+      "availability": {
+        "enabled": true,
+        "available": true,
+        "maxBytes": 3000000,
+        "maxPdfPages": 5,
+        "maxSlides": 30
+      },
+      "missingConsentStatus": 400,
+      "foreignOriginStatus": 403,
+      "analysisStatus": 200,
+      "analysisDurationMs": 22378,
+      "provider": "xkiro",
+      "questions": 5,
+      "questionTypes": [
+        "multiple_choice",
+        "true_false",
+        "fill_blank",
+        "short_answer",
+        "matching"
+      ],
+      "flashcards": 4,
+      "gradingStatus": 200,
+      "gradingDurationMs": 10587,
+      "gradedQuestions": 5,
+      "horizontalOverflowAt320px": false,
+      "horizontalOverflowAt1440px": false
+    }
+  ]
+}

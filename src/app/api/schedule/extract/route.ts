@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { GeminiScheduleExtractor } from "@/domain/ai/gemini-extractor";
+import { IntelligenceScheduleExtractor } from "@/server/ai/intelligence-schedule-extractor";
+import { intelligenceEnabled } from "@/server/ai/intelligence-gateway";
 import { isSupportedMimeType, MAX_FILE_SIZE_BYTES } from "@/domain/ai/extraction-schema";
 import { ScheduleExtractionResultSchema, type ScheduleExtractor } from "@/domain/models";
 import {
@@ -81,7 +83,7 @@ export async function POST(request: Request) {
     }
 
     // Check API Key unless a test extractor is injected
-    if (!defaultExtractor && !process.env.GEMINI_API_KEY) {
+    if (!defaultExtractor && !process.env.GEMINI_API_KEY && !(intelligenceEnabled() && process.env.XKIRO_API_KEY)) {
       return NextResponse.json(
         { success: false, error: "ميزة التحليل الذكي غير مهيأة في بيئة التشغيل الحالية." },
         { status: 503 }
@@ -99,7 +101,7 @@ export async function POST(request: Request) {
         throw new AiUsageGuardError(rateLimit);
       }
 
-      const extractor = defaultExtractor || new GeminiScheduleExtractor();
+      const extractor = defaultExtractor || (intelligenceEnabled() ? new IntelligenceScheduleExtractor() : new GeminiScheduleExtractor());
       return extractor.extract({
         fileName: (file as any).name || "schedule_file",
         bytes,

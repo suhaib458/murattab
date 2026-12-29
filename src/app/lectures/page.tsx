@@ -1,6 +1,10 @@
 import Image from "next/image";
 import { LectureRecorder } from "@/features/lecture-recorder/components/lecture-recorder";
 import { NavIcon } from "@/components/shared/nav-icon";
+import { StudyWorkbench } from "@/features/lecture-recorder/components/study-workbench";
+import { intelligenceEnabled } from "@/server/ai/intelligence-gateway";
+
+export const dynamic = "force-dynamic";
 
 export default function LecturesPage() {
   return (
@@ -19,7 +23,8 @@ export default function LecturesPage() {
           <div><NavIcon name="schedule" /><span>بطاقات مراجعة</span></div>
         </div>
       </header>
-      <LectureRecorder />
+      <LectureRecorder intelligence={intelligenceEnabled()} />
+      {intelligenceEnabled() && <StudyWorkbench />}
       <section className="desktop-lecture-storage" aria-label="حفظ محاضراتك">
         <h2><NavIcon name="schedule" />حفظ محاضراتك</h2>
         <p>بعد إيقاف التسجيل، يمكنك معاينته وحفظ الملف على جهازك. التسجيلات المؤقتة ونتائج التحليل متاحة أثناء وجودك في هذه الصفحة.</p>

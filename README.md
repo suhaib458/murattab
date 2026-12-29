@@ -8,6 +8,11 @@
 
 **Arabic-first • Local-first • Installable PWA • AI-assisted schedule import**
 
+The experimental [Murattab Intelligence gateway](docs/murattab-intelligence.md)
+adds Qwen/Gemini routing, document study tools, quizzes and flashcards behind
+`MURATTAB_INTELLIGENCE_ENABLED`. See the guide for Preview setup, privacy,
+input limits, live-test results and rollout requirements.
+
 [Live App](https://murattab-pi.vercel.app) · [Report an issue](https://github.com/suhaib458/murattab/issues)
 
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
