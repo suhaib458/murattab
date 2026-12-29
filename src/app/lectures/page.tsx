@@ -4,6 +4,8 @@ import { NavIcon } from "@/components/shared/nav-icon";
 import { StudyWorkbench } from "@/features/lecture-recorder/components/study-workbench";
 import { intelligenceEnabled } from "@/server/ai/intelligence-gateway";
 
+export const dynamic = "force-dynamic";
+
 export default function LecturesPage() {
   return (
     <section className="settings-shell lectures-page">

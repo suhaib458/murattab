@@ -131,6 +131,15 @@
       "passed": false,
       "error": "UNAVAILABLE",
       "durationMs": 641
+    },
+    {
+      "name": "short-answer-ai-grading-restored-connection",
+      "passed": true,
+      "durationMs": 4502,
+      "grades": [
+        true,
+        false
+      ]
     }
   ],
   "usage": [
@@ -221,6 +230,14 @@
       "inputTokens": 0,
       "outputTokens": 0,
       "outcome": "failed"
+    },
+    {
+      "provider": "xkiro",
+      "model": "qwen/qwen3.8-omni-flash:free",
+      "durationMs": 4502,
+      "inputTokens": 466,
+      "outputTokens": 104,
+      "outcome": "success"
     }
   ],
   "geminiComparison": "Pending verified free-tier billing configuration for the supplied Gemini credential.",

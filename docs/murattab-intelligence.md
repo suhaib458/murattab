@@ -63,7 +63,7 @@ Published free allowance is 500K tokens/day, or 1M after Telegram verification, 
 
 xKiro forwards content upstream and may retain failed requests for diagnostics for about 12 hours. Terms restrict redistribution/resale without written permission. Public multi-user activation needs owner review of the applicable terms and privacy notices. No subscription or wallet top-up was made.
 
-The supplied Gemini key has no locally verified billing-disabled binding. Live Gemini comparison is pending that verification. Automated fallback tests use synthetic mocked responses. The later live short-answer grading attempts failed while connectivity to the upstream endpoint was unavailable. Its UI and response-validation flow passed mocked browser tests; live quality validation remains pending.
+The supplied Gemini key has no locally verified billing-disabled binding. Live Gemini comparison is pending that verification. Automated fallback tests use synthetic mocked responses. Early live short-answer grading attempts failed while connectivity to the upstream endpoint was unavailable. After connectivity returned, a live check correctly marked a matching answer true and a contradicting answer false. The report preserves the failed attempts. Wider grading-quality validation is still needed.
 
 ## Verification commands
 

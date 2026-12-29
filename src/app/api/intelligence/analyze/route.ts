@@ -14,7 +14,7 @@ function available() {
     Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
 }
 export function GET() {
-  return Response.json({ available: available(), maxBytes: 3_000_000, maxPdfPages: 5, maxSlides: 30 }, { headers: noStore });
+  return Response.json({ enabled: intelligenceEnabled(), available: available(), maxBytes: 3_000_000, maxPdfPages: 5, maxSlides: 30 }, { headers: noStore });
 }
 export async function POST(request: Request) {
   const origin = request.headers.get("origin");
