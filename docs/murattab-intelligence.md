@@ -17,7 +17,7 @@ Configure the reviewed Preview branch with the variables documented in .env.exam
 
 The gateway restricts xKiro to the verified free model and endpoint. Disable the feature flag to restore the original schedule and lecture text paths. Existing recorder eligibility and quotas are preserved. Audio transcription continues through the existing Gemini path. Recorder consent names both providers when the flag is enabled.
 
-Preview currently lacks the quota service configuration. The endpoint fails closed until that configuration is supplied. Configure secrets specifically for the reviewed branch. Do not widen access to production service credentials across arbitrary preview branches.
+The xKiro credential is configured as a Secret specifically for `codex/murattab-intelligence`. Preview still lacks the quota service configuration. The endpoint fails closed until that configuration is supplied. Vercel's existing Production quota credentials are non-readable Secrets, so CLI sign-in alone does not make them available for copying. Supply the approved Preview quota credentials locally, then configure them specifically for the reviewed branch. Do not widen access to production service credentials across arbitrary preview branches.
 
 ## Safety and usage
 
