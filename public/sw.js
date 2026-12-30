@@ -95,19 +95,19 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;
+  const url = new URL(request.url);
 
   // Exclude non-GET, API routes, video media, and Range requests
   if (
     request.method !== "GET" ||
     request.url.includes("/api/") ||
     request.destination === "video" ||
-    request.url.endsWith(".mp4") ||
+    url.pathname.endsWith(".mp4") ||
     request.headers.has("range")
   ) {
     return;
   }
 
-  const url = new URL(request.url);
   // Same-origin only
   if (url.origin !== self.location.origin) {
     return;

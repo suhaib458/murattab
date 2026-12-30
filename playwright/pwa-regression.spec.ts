@@ -55,7 +55,7 @@ test.describe("PWA Service Worker Update & Offline Regression", () => {
 
     // Seed the runtime cache with an obviously stale navigation response for /settings
     await page.evaluate(async () => {
-      const cache = await caches.open("murattab-runtime-v6");
+      const cache = await caches.open("murattab-runtime-v7");
       const staleHtml = `
         <!DOCTYPE html>
         <html lang="ar">
@@ -72,7 +72,7 @@ test.describe("PWA Service Worker Update & Offline Regression", () => {
 
     // Confirm that the stale response was stored in cache
     const cacheHasStale = await page.evaluate(async () => {
-      const cache = await caches.open("murattab-runtime-v6");
+      const cache = await caches.open("murattab-runtime-v7");
       const match = await cache.match("/settings");
       if (!match) return false;
       const text = await match.text();
@@ -90,7 +90,7 @@ test.describe("PWA Service Worker Update & Offline Regression", () => {
 
     // Verify: the runtime cache has been refreshed with the latest network response
     const cacheRefreshed = await page.evaluate(async () => {
-      const cache = await caches.open("murattab-runtime-v6");
+      const cache = await caches.open("murattab-runtime-v7");
       const match = await cache.match("/settings");
       if (!match) return false;
       const text = await match.text();
@@ -121,7 +121,7 @@ test.describe("PWA Service Worker Update & Offline Regression", () => {
 
     // Verify /settings was cached in runtime cache
     await expect.poll(async () => page.evaluate(async () => {
-      const cache = await caches.open("murattab-runtime-v6");
+      const cache = await caches.open("murattab-runtime-v7");
       const match = await cache.match("/settings");
       return Boolean(match);
     })).toBe(true);

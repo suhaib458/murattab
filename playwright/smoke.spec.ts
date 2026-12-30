@@ -1,5 +1,18 @@
 import { test, expect } from "@playwright/test";
 
+// Production uses HTTPS. The test server is HTTP: preserve all directives except
+// the HTTPS upgrade that prevents desktop WebKit from hydrating on loopback.
+test.beforeEach(async ({ page, browserName }) => {
+  if (browserName !== "webkit") return;
+  await page.route("**/*", async route => {
+    if (route.request().resourceType() !== "document") return route.continue();
+    const response = await route.fetch();
+    const headers = response.headers();
+    if (headers["content-security-policy"]) headers["content-security-policy"] = headers["content-security-policy"].replace(/;\s*upgrade-insecure-requests/g, "");
+    await route.fulfill({ response, headers });
+  });
+});
+
 async function dismissSplashIfVisible(page: import("@playwright/test").Page) {
   const splash = page.getByRole("dialog", { name: "شاشة بدء مرتب" });
   if (await splash.isVisible().catch(() => false)) {

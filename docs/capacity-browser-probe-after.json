@@ -1,0 +1,493 @@
+{
+  "timestamp": "2026-12-30T18:16:18.153Z",
+  "environment": "Local Chromium at mobile viewport; synthetic returning profile; service worker blocked; no request interception",
+  "headerChecks": [
+    {
+      "version": "unversioned",
+      "status": 200,
+      "cache": "public, max-age=0"
+    },
+    {
+      "version": "incorrect-version",
+      "status": 200,
+      "cache": "public, max-age=0"
+    },
+    {
+      "version": "bd2e64cf7951aead0892",
+      "status": 200,
+      "cache": "public, max-age=31536000, immutable"
+    }
+  ],
+  "observations": [
+    {
+      "visit": "cold-browser-cache",
+      "media": [
+        {
+          "status": 206,
+          "cacheControl": "public, max-age=31536000, immutable",
+          "contentLength": "4235000"
+        },
+        {
+          "status": 206,
+          "cacheControl": "public, max-age=31536000, immutable",
+          "contentLength": "7928"
+        },
+        {
+          "status": 206,
+          "cacheControl": "public, max-age=31536000, immutable",
+          "contentLength": "1089272"
+        }
+      ],
+      "measuredResourceTransferBytes": 488038,
+      "resources": [
+        {
+          "path": "/_next/static/media/57696fb0c8dcfe1f-s.p.29a202atpp3ye.woff2",
+          "initiator": "link",
+          "transferSize": 31488,
+          "encodedBodySize": 31188
+        },
+        {
+          "path": "/_next/static/media/8f2ca9bed5019488-s.p.1rne3a59172go.woff2",
+          "initiator": "link",
+          "transferSize": 30428,
+          "encodedBodySize": 30128
+        },
+        {
+          "path": "/_next/image",
+          "initiator": "link",
+          "transferSize": 1870,
+          "encodedBodySize": 1570
+        },
+        {
+          "path": "/_next/static/chunks/3cxiqg83hlfwr.css",
+          "initiator": "link",
+          "transferSize": 16143,
+          "encodedBodySize": 15843
+        },
+        {
+          "path": "/_next/static/chunks/0nxx0pb20atlg.js",
+          "initiator": "link",
+          "transferSize": 3915,
+          "encodedBodySize": 3615
+        },
+        {
+          "path": "/_next/static/chunks/2utk1xnv429ne.js",
+          "initiator": "script",
+          "transferSize": 7939,
+          "encodedBodySize": 7639
+        },
+        {
+          "path": "/_next/static/chunks/1kekil23kgw5_.js",
+          "initiator": "script",
+          "transferSize": 71869,
+          "encodedBodySize": 71569
+        },
+        {
+          "path": "/_next/static/chunks/26gno99a3fu9x.js",
+          "initiator": "script",
+          "transferSize": 3957,
+          "encodedBodySize": 3657
+        },
+        {
+          "path": "/_next/static/chunks/turbopack-424s40yniqspi.js",
+          "initiator": "script",
+          "transferSize": 4149,
+          "encodedBodySize": 3849
+        },
+        {
+          "path": "/_next/static/chunks/0cf21ihbjf6pk.js",
+          "initiator": "script",
+          "transferSize": 44070,
+          "encodedBodySize": 43770
+        },
+        {
+          "path": "/_next/static/chunks/1_-y197wwvsbn.js",
+          "initiator": "script",
+          "transferSize": 20795,
+          "encodedBodySize": 20495
+        },
+        {
+          "path": "/_next/static/chunks/0fpmlzz0pyx7r.js",
+          "initiator": "script",
+          "transferSize": 34849,
+          "encodedBodySize": 34549
+        },
+        {
+          "path": "/_next/static/chunks/0-ejk6qyubwec.js",
+          "initiator": "script",
+          "transferSize": 91198,
+          "encodedBodySize": 90898
+        },
+        {
+          "path": "/_next/static/chunks/2r6_3rxg654t0.js",
+          "initiator": "script",
+          "transferSize": 581,
+          "encodedBodySize": 281
+        },
+        {
+          "path": "/_next/static/chunks/2hnb3mr8snblg.js",
+          "initiator": "script",
+          "transferSize": 46951,
+          "encodedBodySize": 46651
+        },
+        {
+          "path": "/brand/splash.mp4",
+          "initiator": "video",
+          "transferSize": 300,
+          "encodedBodySize": 0
+        },
+        {
+          "path": "/brand/splash.mp4",
+          "initiator": "video",
+          "transferSize": 0,
+          "encodedBodySize": 7928
+        },
+        {
+          "path": "/_vercel/insights/script.js",
+          "initiator": "script",
+          "transferSize": 300,
+          "encodedBodySize": 0
+        },
+        {
+          "path": "/_vercel/speed-insights/script.js",
+          "initiator": "script",
+          "transferSize": 300,
+          "encodedBodySize": 0
+        },
+        {
+          "path": "/brand/splash.mp4",
+          "initiator": "video",
+          "transferSize": 0,
+          "encodedBodySize": 1089272
+        },
+        {
+          "path": "/icons/icon-192.png",
+          "initiator": "css",
+          "transferSize": 62166,
+          "encodedBodySize": 61866
+        },
+        {
+          "path": "/",
+          "initiator": "fetch",
+          "transferSize": 596,
+          "encodedBodySize": 296
+        },
+        {
+          "path": "/schedule",
+          "initiator": "fetch",
+          "transferSize": 609,
+          "encodedBodySize": 309
+        },
+        {
+          "path": "/lectures",
+          "initiator": "fetch",
+          "transferSize": 467,
+          "encodedBodySize": 167
+        },
+        {
+          "path": "/calendar",
+          "initiator": "fetch",
+          "transferSize": 609,
+          "encodedBodySize": 309
+        },
+        {
+          "path": "/settings",
+          "initiator": "fetch",
+          "transferSize": 609,
+          "encodedBodySize": 309
+        },
+        {
+          "path": "/",
+          "initiator": "fetch",
+          "transferSize": 2597,
+          "encodedBodySize": 2297
+        },
+        {
+          "path": "/",
+          "initiator": "fetch",
+          "transferSize": 1423,
+          "encodedBodySize": 1123
+        },
+        {
+          "path": "/schedule",
+          "initiator": "fetch",
+          "transferSize": 1500,
+          "encodedBodySize": 1200
+        },
+        {
+          "path": "/lectures",
+          "initiator": "fetch",
+          "transferSize": 1374,
+          "encodedBodySize": 1074
+        },
+        {
+          "path": "/calendar",
+          "initiator": "fetch",
+          "transferSize": 1501,
+          "encodedBodySize": 1201
+        },
+        {
+          "path": "/settings",
+          "initiator": "fetch",
+          "transferSize": 1499,
+          "encodedBodySize": 1199
+        },
+        {
+          "path": "/_next/static/chunks/41pgjjdoueypk.js",
+          "initiator": "script",
+          "transferSize": 643,
+          "encodedBodySize": 343
+        },
+        {
+          "path": "/_next/static/chunks/2b91n26419rm0.js",
+          "initiator": "script",
+          "transferSize": 584,
+          "encodedBodySize": 284
+        },
+        {
+          "path": "/_next/static/chunks/0etxwnaqwq5z2.js",
+          "initiator": "script",
+          "transferSize": 759,
+          "encodedBodySize": 459
+        }
+      ]
+    },
+    {
+      "visit": "warm-browser-cache",
+      "media": [
+        {
+          "status": 206,
+          "cacheControl": "public, max-age=31536000, immutable",
+          "contentLength": "4235000"
+        },
+        {
+          "status": 206,
+          "cacheControl": "public, max-age=31536000, immutable",
+          "contentLength": "7928"
+        },
+        {
+          "status": 206,
+          "cacheControl": "public, max-age=31536000, immutable",
+          "contentLength": "1089272"
+        }
+      ],
+      "measuredResourceTransferBytes": 13684,
+      "resources": [
+        {
+          "path": "/_next/static/media/57696fb0c8dcfe1f-s.p.29a202atpp3ye.woff2",
+          "initiator": "link",
+          "transferSize": 0,
+          "encodedBodySize": 31188
+        },
+        {
+          "path": "/_next/image",
+          "initiator": "link",
+          "transferSize": 0,
+          "encodedBodySize": 1570
+        },
+        {
+          "path": "/_next/static/media/8f2ca9bed5019488-s.p.1rne3a59172go.woff2",
+          "initiator": "link",
+          "transferSize": 0,
+          "encodedBodySize": 30128
+        },
+        {
+          "path": "/_next/static/chunks/3cxiqg83hlfwr.css",
+          "initiator": "link",
+          "transferSize": 0,
+          "encodedBodySize": 15843
+        },
+        {
+          "path": "/_next/static/chunks/0nxx0pb20atlg.js",
+          "initiator": "link",
+          "transferSize": 0,
+          "encodedBodySize": 3615
+        },
+        {
+          "path": "/_next/static/chunks/2utk1xnv429ne.js",
+          "initiator": "script",
+          "transferSize": 0,
+          "encodedBodySize": 7639
+        },
+        {
+          "path": "/_next/static/chunks/0cf21ihbjf6pk.js",
+          "initiator": "script",
+          "transferSize": 0,
+          "encodedBodySize": 43770
+        },
+        {
+          "path": "/_next/static/chunks/1kekil23kgw5_.js",
+          "initiator": "script",
+          "transferSize": 0,
+          "encodedBodySize": 71569
+        },
+        {
+          "path": "/_next/static/chunks/turbopack-424s40yniqspi.js",
+          "initiator": "script",
+          "transferSize": 0,
+          "encodedBodySize": 3849
+        },
+        {
+          "path": "/_next/static/chunks/26gno99a3fu9x.js",
+          "initiator": "script",
+          "transferSize": 0,
+          "encodedBodySize": 3657
+        },
+        {
+          "path": "/_next/static/chunks/1_-y197wwvsbn.js",
+          "initiator": "script",
+          "transferSize": 0,
+          "encodedBodySize": 20495
+        },
+        {
+          "path": "/_next/static/chunks/0-ejk6qyubwec.js",
+          "initiator": "script",
+          "transferSize": 0,
+          "encodedBodySize": 90898
+        },
+        {
+          "path": "/_next/static/chunks/0fpmlzz0pyx7r.js",
+          "initiator": "script",
+          "transferSize": 0,
+          "encodedBodySize": 34549
+        },
+        {
+          "path": "/_next/static/chunks/2hnb3mr8snblg.js",
+          "initiator": "script",
+          "transferSize": 0,
+          "encodedBodySize": 46651
+        },
+        {
+          "path": "/_next/static/chunks/2r6_3rxg654t0.js",
+          "initiator": "script",
+          "transferSize": 0,
+          "encodedBodySize": 281
+        },
+        {
+          "path": "/brand/splash.mp4",
+          "initiator": "video",
+          "transferSize": 0,
+          "encodedBodySize": 0
+        },
+        {
+          "path": "/brand/splash.mp4",
+          "initiator": "video",
+          "transferSize": 0,
+          "encodedBodySize": 7928
+        },
+        {
+          "path": "/brand/splash.mp4",
+          "initiator": "video",
+          "transferSize": 0,
+          "encodedBodySize": 1089272
+        },
+        {
+          "path": "/_vercel/insights/script.js",
+          "initiator": "script",
+          "transferSize": 300,
+          "encodedBodySize": 0
+        },
+        {
+          "path": "/_vercel/speed-insights/script.js",
+          "initiator": "script",
+          "transferSize": 300,
+          "encodedBodySize": 0
+        },
+        {
+          "path": "/icons/icon-192.png",
+          "initiator": "css",
+          "transferSize": 300,
+          "encodedBodySize": 61866
+        },
+        {
+          "path": "/",
+          "initiator": "fetch",
+          "transferSize": 596,
+          "encodedBodySize": 296
+        },
+        {
+          "path": "/schedule",
+          "initiator": "fetch",
+          "transferSize": 609,
+          "encodedBodySize": 309
+        },
+        {
+          "path": "/lectures",
+          "initiator": "fetch",
+          "transferSize": 467,
+          "encodedBodySize": 167
+        },
+        {
+          "path": "/calendar",
+          "initiator": "fetch",
+          "transferSize": 609,
+          "encodedBodySize": 309
+        },
+        {
+          "path": "/settings",
+          "initiator": "fetch",
+          "transferSize": 609,
+          "encodedBodySize": 309
+        },
+        {
+          "path": "/",
+          "initiator": "fetch",
+          "transferSize": 2597,
+          "encodedBodySize": 2297
+        },
+        {
+          "path": "/",
+          "initiator": "fetch",
+          "transferSize": 1423,
+          "encodedBodySize": 1123
+        },
+        {
+          "path": "/schedule",
+          "initiator": "fetch",
+          "transferSize": 1500,
+          "encodedBodySize": 1200
+        },
+        {
+          "path": "/lectures",
+          "initiator": "fetch",
+          "transferSize": 1374,
+          "encodedBodySize": 1074
+        },
+        {
+          "path": "/calendar",
+          "initiator": "fetch",
+          "transferSize": 1501,
+          "encodedBodySize": 1201
+        },
+        {
+          "path": "/settings",
+          "initiator": "fetch",
+          "transferSize": 1499,
+          "encodedBodySize": 1199
+        },
+        {
+          "path": "/_next/static/chunks/41pgjjdoueypk.js",
+          "initiator": "script",
+          "transferSize": 0,
+          "encodedBodySize": 343
+        },
+        {
+          "path": "/_next/static/chunks/2b91n26419rm0.js",
+          "initiator": "script",
+          "transferSize": 0,
+          "encodedBodySize": 284
+        },
+        {
+          "path": "/_next/static/chunks/0etxwnaqwq5z2.js",
+          "initiator": "script",
+          "transferSize": 0,
+          "encodedBodySize": 459
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Resource Timing may omit or incompletely report media range downloads.",
+    "Local browser caching is not a Vercel CDN/bandwidth measurement, iPhone test or mobile network benchmark."
+  ]
+}

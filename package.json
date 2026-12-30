@@ -6,7 +6,7 @@
   "packageManager": "pnpm@11.17.0",
   "scripts": {
     "dev": "next dev",
-    "prebuild": "pnpm ocr:setup",
+    "prebuild": "pnpm assets:setup && pnpm ocr:setup",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
@@ -16,7 +16,8 @@
     "test:e2e": "playwright test",
     "calendar:validate": "tsx scripts/validate-calendar.ts",
     "data:validate": "tsx scripts/validate-ttu-data.ts",
-    "ocr:setup": "tsx scripts/setup-ocr-assets.ts"
+    "ocr:setup": "tsx scripts/setup-ocr-assets.ts",
+    "assets:setup": "tsx scripts/setup-brand-assets.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
@@ -31,6 +32,7 @@
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
     "react-hook-form": "^7.71.2",
+    "sharp": "0.35.4",
     "tesseract.js": "^7.0.0",
     "web-push": "^3.6.7",
     "zod": "^4.3.6"

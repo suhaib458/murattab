@@ -1,5 +1,6 @@
 import { capacityEnabled, CapacityError, withIntelligenceClient } from "@/server/ai/capacity-budget";
 import { StudyOptionsSchema, StudyGradingInputSchema } from "@/domain/intelligence";
+import { STUDY_MAX_SLIDES, STUDY_MAX_IMAGES } from "@/domain/study-limits";
 import { intelligenceEnabled, IntelligenceError } from "@/server/ai/intelligence-gateway";
 import { readStudyDocument, type StudySource } from "@/server/ai/study-documents";
 import { analyzeStudySource, gradeStudyAnswers } from "@/server/ai/study-service";
@@ -15,7 +16,7 @@ function available() {
     Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
 }
 export function GET() {
-  return Response.json({ enabled: intelligenceEnabled(), capacity: capacityEnabled(), available: available(), maxBytes: 3_000_000, maxPdfPages: 5, maxSlides: 30 }, { headers: noStore });
+  return Response.json({ enabled: intelligenceEnabled(), capacity: capacityEnabled(), available: available(), maxBytes: 3_000_000, maxPdfPages: 5, maxSlides: STUDY_MAX_SLIDES, maxImages: STUDY_MAX_IMAGES }, { headers: noStore });
 }
 export async function POST(request: Request) {
   const origin = request.headers.get("origin");
@@ -60,7 +61,7 @@ export async function POST(request: Request) {
     let source: StudySource;
     try {
       source = file instanceof File ? await readStudyDocument(file, request.signal) : { text: String(text), images: [], limitations: [] };
-    } catch { return fail("تعذّرت قراءة الملف. تحقق من الصيغة والحجم. يدعم PDF حتى 5 صفحات، وPPTX حتى 30 سلايد. صدّر صور Office غير المدعومة إلى PDF.", 400); }
+    } catch { return fail(`تعذّرت قراءة الملف. تحقق من الصيغة والحجم. يدعم PDF حتى 5 صفحات، وPPTX حتى ${STUDY_MAX_SLIDES} سلايد، وحتى ${STUDY_MAX_IMAGES} صورة ومجموع 16 ميجابكسل. صدّر صور Office غير المدعومة إلى PDF.`, 400); }
     if (options.data.task === "grade") {
       let grading;
       try { grading = StudyGradingInputSchema.safeParse(JSON.parse(String(form.get("grading")))); } catch { return fail("إجابات التقييم غير صالحة.", 400); }
