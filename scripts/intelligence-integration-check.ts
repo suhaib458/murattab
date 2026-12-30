@@ -8,7 +8,7 @@ const base = new URL(process.env.INTELLIGENCE_TEST_BASE_URL || "http://localhost
 if (base.protocol !== "http:" || !["localhost", "127.0.0.1"].includes(base.hostname)) {
   throw new Error("Only a local test build is allowed. Never target Production.");
 }
-const report: Record<string, unknown> = { timestamp: new Date().toISOString(), fixture: "Synthetic educational content only", environment: "local production build with real Qwen and shared quota", passed: false };
+const report: Record<string, unknown> = { timestamp: new Date().toISOString(), fixture: "Synthetic educational content only", environment: "local production build with real Qwen and configured shared quota", passed: false };
 const browser = await chromium.launch();
 try {
   const context = await browser.newContext({ viewport: { width: 320, height: 760 }, serviceWorkers: "block" });
@@ -41,6 +41,7 @@ try {
   });
   expect(foreign.status()).toBe(403);
   report.foreignOriginStatus = foreign.status();
+  await workbench.getByRole("button", { name: "أو أدخل المحتوى أو السؤال مباشرة", exact: true }).click();
   await workbench.locator('textarea[name="text"]').fill("الخوارزمية سلسلة خطوات منتهية لحل مسألة. المتغير يخزن قيمة. الدالة تجمع تعليمات قابلة لإعادة الاستخدام. المكدس يزيل آخر عنصر أضيف أولاً (LIFO). الطابور يزيل أقدم عنصر أضيف أولاً (FIFO). البحث الثنائي يتطلب بيانات مرتبة. الرسم البياني الموجه له حواف ذات اتجاه. عند x=2 وy=3 يكون x+y=5. تعقيد الترتيب بالإدراج في أسوأ حالة O(n²). المصفوفة تتيح الوصول إلى عنصر باستخدام فهرسه.");
   await workbench.locator('select[name="task"]').selectOption("exam");
   await workbench.locator('input[name="count"]').fill("5");

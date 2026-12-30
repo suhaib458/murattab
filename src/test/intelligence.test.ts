@@ -52,6 +52,25 @@ describe("Intelligence gateway", () => {
     abort.abort();
     await expect(active).rejects.toThrow("CANCELLED");
   });
+  it("uses only approved text fallbacks and keeps image requests on Omni", async () => {
+    vi.stubEnv("XKIRO_TEXT_MODEL", "qwen/qwen3.7-flash:free");
+    vi.stubEnv("XKIRO_TEXT_FALLBACK_MODELS", "unapproved-paid-model,qwen/qwen3.8-max:free");
+    const models: string[] = [];
+    const fetchFn = vi.fn<typeof fetch>().mockImplementation(async (_url, init) => {
+      models.push(JSON.parse(String(init?.body)).model);
+      if (models.length === 1) return new Response("", { status: 429 });
+      return Response.json({ choices: [{ finish_reason: "stop", message: { content: '{"summary":"Valid"}' } }] });
+    });
+    await generateIntelligence({ ...input, fetchFn });
+    expect(models).toEqual(["qwen/qwen3.7-flash:free", "qwen/qwen3.8-max:free"]);
+    models.length = 0;
+    fetchFn.mockImplementation(async (_url, init) => {
+      models.push(JSON.parse(String(init?.body)).model);
+      return Response.json({ choices: [{ finish_reason: "stop", message: { content: '{"summary":"Valid"}' } }] });
+    });
+    await generateIntelligence({ ...input, images: [{ label: "Synthetic image", mimeType: "image/png", data: "test-only" }], fetchFn });
+    expect(models).toEqual(["qwen/qwen3.8-omni-flash:free"]);
+  });
 });
 
 describe("Study file preprocessing", () => {

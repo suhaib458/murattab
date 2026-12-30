@@ -1,0 +1,32 @@
+{
+  "timestamp": "2026-12-30T07:09:34.946Z",
+  "fixture": "Synthetic text only",
+  "results": [
+    {
+      "model": "qwen/qwen3.7-flash:free",
+      "passed": false,
+      "error": "UNAVAILABLE",
+      "durationMs": 21599
+    },
+    {
+      "model": "qwen/qwen3.8-max:free",
+      "passed": false,
+      "error": 23,
+      "durationMs": 8031
+    },
+    {
+      "model": "qwen/qwen3.7-flash:free",
+      "task": "summary",
+      "passed": false,
+      "error": "UNAVAILABLE",
+      "durationMs": 1408
+    },
+    {
+      "model": "qwen/qwen3.8-max:free",
+      "task": "summary",
+      "passed": false,
+      "error": "UNAVAILABLE",
+      "durationMs": 1364
+    }
+  ]
+}

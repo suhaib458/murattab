@@ -1,3 +1,5 @@
+import { capacityEnabled, CapacityError, withIntelligenceClient } from "@/server/ai/capacity-budget";
+import { createAnonymousClientKey } from "@/server/ai/usage-guard";
 import { createHash } from "node:crypto";
 import { LectureProvider } from "@/server/ai/lecture-provider";
 import { MAX_INLINE_LECTURE_BYTES } from "@/domain/lecture-analysis";
@@ -83,7 +85,8 @@ export async function POST(request: Request): Promise<Response> {
   if (audio && !isLectureWav(audio)) return fail("المقطع الصوتي غير صالح.", 400);
   const config = configuredProvider(action);
   if (!config) return fail("تحليل المحاضرات غير متاح حاليًا.", 503);
-  let retryAfter: number;
+  let retryAfter = 0;
+  if (action === "transcribe" || !capacityEnabled()) {
   try {
     retryAfter = await supabaseRest<number>("rpc/reserve_lecture_ai_request", {
       method: "POST", body: "{}", signal: AbortSignal.any([request.signal, AbortSignal.timeout(4000)])
@@ -93,11 +96,13 @@ export async function POST(request: Request): Promise<Response> {
     return fail("تعذّر التحقق من حصة التحليل. حاول لاحقًا.", 503);
   }
   if (retryAfter > 0) return Response.json({ error: "بلغت التجربة حد الاستخدام المشترك. حاول لاحقًا." }, { status: 429, headers: { ...noStore, "Retry-After": String(retryAfter) } });
+  }
   const provider = new LectureProvider({ ...config, signal: request.signal });
   try {
-    const result = audio ? await provider.transcribe(audio) : await provider.analyze(text as string);
+    const result = audio ? await provider.transcribe(audio) : await withIntelligenceClient(createAnonymousClientKey(request), () => provider.analyze(text as string));
     return Response.json({ result }, { headers: noStore });
   } catch (error) {
+    if (error instanceof CapacityError) return fail("بلغت حصة التحليل المتاحة. حاول لاحقًا.", 429);
     if (error instanceof Error && error.message === "INVALID_AUDIO_CHUNK") return fail("المقطع الصوتي غير صالح.", 400);
     if (error instanceof Error && error.message === "LECTURE_PROVIDER_RATE_LIMIT") return fail("بلغت خدمة التحليل الحد المتاح حاليًا. حاول لاحقًا.", 429);
     return fail("تعذّر تحليل المحاضرة. احتفظ بالتسجيل وحاول لاحقًا.", 502);

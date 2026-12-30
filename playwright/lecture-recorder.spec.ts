@@ -8,6 +8,12 @@ test.use({
   }
 });
 
+async function revealRecorder(page: import("@playwright/test").Page) {
+  const summary = page.locator(".study-recorder-access > summary");
+  if (process.env.MURATTAB_INTELLIGENCE_ENABLED === "true") await summary.waitFor({ timeout: 15000 });
+  if (await summary.count() && await page.locator(".study-recorder-access").getAttribute("open") === null) await summary.click();
+}
+
 test.beforeEach(async ({ page, browserName }) => {
   // The local production build runs over HTTP. Leave all other CSP directives intact.
   if (browserName === "webkit") await page.route("**/*", async route => {
@@ -36,6 +42,7 @@ test("يطلب الموافقة قبل طلب الميكروفون ويعرض ا
     Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia: () => { sessionStorage.setItem("mic-requested", "yes"); return Promise.reject(new Error("denied")); } } });
   });
   await page.goto("/lectures");
+  await revealRecorder(page);
   const start = page.getByRole("button", { name: "ابدأ التسجيل" });
   await expect(start).toBeDisabled({ timeout: 15000 });
   expect(await page.evaluate(() => sessionStorage.getItem("mic-requested"))).toBeNull();
@@ -57,7 +64,7 @@ test("ترتيب التبويبات على شاشة صغيرة وفتح محاض
     await logo.scrollIntoViewIfNeeded();
     await expect.poll(() => logo.evaluate((element: HTMLImageElement) => {
       const { width, height } = element.getBoundingClientRect();
-      return element.complete && element.naturalWidth > 0 && width === 18 && height === 18;
+      return element instanceof SVGElement || (element.complete && element.naturalWidth > 0) && width === 18 && height === 18;
     })).toBe(true);
   }
   await expect(page.getByRole("button", { name: "ابدأ التسجيل" })).toHaveCount(0);
@@ -76,10 +83,11 @@ test("ترتيب التبويبات على شاشة صغيرة وفتح محاض
   }));
   expect(positions.every(({ left, right, fits }, index) => fits && left >= 0 && right <= 320 && (index === 0 || right <= positions[index - 1].left))).toBe(true);
   await microphone.tap();
+  await revealRecorder(page);
   await expect(page).toHaveURL(/\/lectures$/);
-  await expect(page.getByRole("heading", { name: "محاضراتي" })).toBeVisible();
-  await expect.poll(() => page.locator(".lectures-hero img").evaluate((element: HTMLImageElement) =>
-    element.complete && element.naturalWidth > 0
+  await expect(page.getByRole("heading", { name: process.env.MURATTAB_INTELLIGENCE_ENABLED === "true" ? "أدوات الدراسة الذكية" : "محاضراتي" })).toBeVisible();
+  await expect.poll(() => page.locator(".lectures-hero img, .study-art").evaluate((element: HTMLImageElement) =>
+    element instanceof SVGElement || (element.complete && element.naturalWidth > 0)
   )).toBe(true);
   await expect(microphone).toHaveAttribute("aria-current", "page");
   await expect.poll(async () => nav.evaluate(element => {
@@ -107,7 +115,8 @@ test("إطار التنقل ثابت بين صفحات اللابتوب", async 
     expect(bounds?.height).toBeCloseTo(initial!.height, 0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     if (url === "/lectures") {
-      await expect(page.getByLabel("أدوات المحاضرة")).toBeVisible();
+      await revealRecorder(page);
+      await expect(page.getByLabel(process.env.MURATTAB_INTELLIGENCE_ENABLED === "true" ? "اختر أداة الدراسة" : "أدوات المحاضرة")).toBeVisible();
       await expect(page.getByRole("button", { name: "ابدأ التسجيل" })).toBeDisabled();
     }
   }
@@ -155,6 +164,7 @@ test.describe("recording and analysis", () => {
     const response = await page.goto("/settings");
     expect(response?.headers()["permissions-policy"]).toContain("microphone=(self)");
     await page.getByRole("link", { name: "محاضراتي افتح مسجّل المحاضرات الذكي.", exact: true }).click({ timeout: 15000 });
+    await revealRecorder(page);
     await page.getByRole("checkbox", { name: /أؤكد أنني حصلت على موافقة/ }).check();
     await page.getByRole("button", { name: "ابدأ التسجيل" }).click();
     await expect(page.getByRole("status").filter({ hasText: "جارٍ التسجيل" })).toBeVisible();
@@ -229,11 +239,13 @@ test("أدوات الدراسة تحفظ المصدر عند الفشل وتعر
     } } });
   });
   await page.goto("/lectures");
+  await revealRecorder(page);
   const workbench = page.getByRole("region", { name: "أدوات الدراسة الذكية" });
   await expect(workbench).toBeVisible({ timeout: 15000 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  if (isMobile) await workbench.getByRole("button", { name: "أو أدخل المحتوى أو السؤال مباشرة", exact: true }).click();
   await workbench.getByLabel("أو أدخل المحتوى أو السؤال").fill("المتغير يخزن قيمة.");
-  await workbench.getByRole("checkbox", { name: /أوافق على إرسال المصدر/ }).check();
+  await workbench.getByRole("checkbox", { name: /أوافق على إرسال (?:المصدر|المحتوى)/ }).check();
   await workbench.getByRole("button", { name: "إنشاء مواد الدراسة" }).click();
   await expect(workbench.getByRole("status")).toContainText("تعذّر التحليل");
   await expect(workbench.getByLabel("أو أدخل المحتوى أو السؤال")).toHaveValue("المتغير يخزن قيمة.");
@@ -248,4 +260,26 @@ test("أدوات الدراسة تحفظ المصدر عند الفشل وتعر
   await results.locator("summary").click();
   await expect(results.getByText("مكان يخزن قيمة.")).toBeVisible();
   expect(requests).toHaveLength(2);
+});
+
+
+test("تصميم أدوات الدراسة يستجيب للمقاس ويحافظ على اختيار الملف", async ({ page, isMobile }) => {
+  test.skip(process.env.MURATTAB_INTELLIGENCE_ENABLED !== "true");
+  await page.route("**/api/intelligence/analyze", route => route.fulfill({ json: { available: true } }));
+  await page.setViewportSize(isMobile ? { width: 375, height: 812 } : { width: 1440, height: 950 });
+  await page.goto("/lectures");
+  const area = page.getByRole("region", { name: "أدوات الدراسة الذكية", exact: true });
+  await expect(area.getByRole("heading", { name: "أدوات الدراسة الذكية" })).toBeVisible();
+  await area.getByRole("button", { name: "إنشاء أسئلة", exact: true }).click();
+  await expect(area.locator('[name="task"]')).toHaveValue("exam");
+  await expect(area.getByRole("button", { name: "إنشاء أسئلة", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await area.getByLabel("ملف المحاضرة أو صورة السؤال", { exact: true }).setInputFiles({ name: "test.txt", mimeType: "text/plain", buffer: Buffer.from("Synthetic source") });
+  await expect(area.locator(".study-file-name")).toContainText("test.txt");
+  await area.getByRole("button", { name: "إزالة الملف المحدد" }).click();
+  await expect(area.locator(".study-file-name")).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await area.getByRole("button", { name: "تلخيص المحاضرة", exact: true }).click();
+  await page.screenshot({ path: `test-results/study-${isMobile ? "mobile" : "desktop"}.png`, fullPage: true });
+  await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

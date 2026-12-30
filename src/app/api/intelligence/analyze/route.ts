@@ -1,3 +1,4 @@
+import { capacityEnabled, CapacityError, withIntelligenceClient } from "@/server/ai/capacity-budget";
 import { StudyOptionsSchema, StudyGradingInputSchema } from "@/domain/intelligence";
 import { intelligenceEnabled, IntelligenceError } from "@/server/ai/intelligence-gateway";
 import { readStudyDocument, type StudySource } from "@/server/ai/study-documents";
@@ -14,7 +15,7 @@ function available() {
     Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
 }
 export function GET() {
-  return Response.json({ enabled: intelligenceEnabled(), available: available(), maxBytes: 3_000_000, maxPdfPages: 5, maxSlides: 30 }, { headers: noStore });
+  return Response.json({ enabled: intelligenceEnabled(), capacity: capacityEnabled(), available: available(), maxBytes: 3_000_000, maxPdfPages: 5, maxSlides: 30 }, { headers: noStore });
 }
 export async function POST(request: Request) {
   const origin = request.headers.get("origin");
@@ -46,11 +47,13 @@ export async function POST(request: Request) {
       difficulty: form.get("difficulty"), count: Number(form.get("count"))
     });
     if (!options.success) return fail("إعدادات الدراسة غير صالحة.", 400);
-    const limit = consumeExtractionRateLimit(createAnonymousClientKey(request));
+    const limit = consumeExtractionRateLimit(createAnonymousClientKey(request), Date.now(), { skipGlobal: capacityEnabled() });
     if (!limit.allowed) return Response.json({ error: "بلغت حد الطلبات، حاول لاحقًا." }, { status: 429, headers: { ...noStore, "Retry-After": String(limit.retryAfterSeconds) } });
+    if (!capacityEnabled()) {
     const quota = await supabaseRest<number>("rpc/reserve_lecture_ai_request", { method: "POST", body: "{}", signal: AbortSignal.any([request.signal, AbortSignal.timeout(4000)]) });
     if (!Number.isInteger(quota) || quota < 0) return fail("تعذّر التحقق من الحصة.", 503);
     if (quota > 0) return Response.json({ error: "بلغت حصة التحليل المشتركة.", }, { status: 429, headers: { ...noStore, "Retry-After": String(quota) } });
+    }
     const file = form.get("file");
     const text = form.get("text");
     if (!(file instanceof File) && (typeof text !== "string" || !text.trim() || text.length > 100_000)) return fail("أدخل نصًا أو اختر ملفًا.", 400);
@@ -62,12 +65,13 @@ export async function POST(request: Request) {
       let grading;
       try { grading = StudyGradingInputSchema.safeParse(JSON.parse(String(form.get("grading")))); } catch { return fail("إجابات التقييم غير صالحة.", 400); }
       if (!grading.success) return fail("إجابات التقييم غير صالحة.", 400);
-      return Response.json(await gradeStudyAnswers(source, grading.data, options.data.language, request.signal), { headers: noStore });
+      return Response.json(await withIntelligenceClient(createAnonymousClientKey(request), () => gradeStudyAnswers(source, grading.data, options.data.language, request.signal)), { headers: noStore });
     }
-    const output = await analyzeStudySource(source, options.data, request.signal);
+    const output = await withIntelligenceClient(createAnonymousClientKey(request), () => analyzeStudySource(source, options.data, request.signal));
     output.result.limitations = [...source.limitations, ...output.result.limitations].slice(0, 15);
     return Response.json(output, { headers: noStore });
   } catch (error) {
+    if (error instanceof CapacityError) return Response.json({ error: error.code === "QUEUE_FULL" ? "قائمة الانتظار ممتلئة. حاول بعد قليل." : error.code === "CLIENT_BUDGET" ? "حجم الطلب يتجاوز حصتك المتبقية اليوم. جرّب محتوى أقصر أو حاول غدًا." : "بلغت خدمة التحليل ميزانيتها اليومية." }, { status: 429, headers: { ...noStore, "Retry-After": error.code === "QUEUE_FULL" ? "15" : "3600" } });
     if (error instanceof IntelligenceError && error.code === "BUSY") return fail("الخدمة مشغولة، حاول بعد قليل.", 429);
     if (request.signal.aborted) return fail("أُلغي التحليل.", 499);
     return fail("تعذّر إكمال التحليل. احتفظ بالمصدر وأعد المحاولة.", 502);

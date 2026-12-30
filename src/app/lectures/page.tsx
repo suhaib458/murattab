@@ -7,6 +7,7 @@ import { intelligenceEnabled } from "@/server/ai/intelligence-gateway";
 export const dynamic = "force-dynamic";
 
 export default function LecturesPage() {
+  if (intelligenceEnabled()) return <section className="settings-shell lectures-page study-page"><StudyWorkbench /><details className="study-recorder-access"><summary><NavIcon name="microphone" />مسجّل المحاضرات</summary><LectureRecorder intelligence /></details></section>;
   return (
     <section className="settings-shell lectures-page">
       <div className="lectures-hero">
