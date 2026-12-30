@@ -1,0 +1,11 @@
+{
+  "timestamp": "2026-12-30T07:16:52.601Z",
+  "passed": true,
+  "database": "real shared quota RPC",
+  "provider": "synthetic local fetch mock; no AI provider calls",
+  "operations": 5,
+  "completed": 5,
+  "peakActiveProviderCalls": 4,
+  "durationMs": 4422,
+  "note": "Five-operation integration check, not a 500-user load benchmark."
+}

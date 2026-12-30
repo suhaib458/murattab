@@ -1,3 +1,4 @@
+import { CapacityError, capacityEnabled, withIntelligenceClient } from "@/server/ai/capacity-budget";
 import { NextResponse } from "next/server";
 import { GeminiScheduleExtractor } from "@/domain/ai/gemini-extractor";
 import { IntelligenceScheduleExtractor } from "@/server/ai/intelligence-schedule-extractor";
@@ -96,17 +97,17 @@ export async function POST(request: Request) {
     const clientKey = createAnonymousClientKey(request);
 
     const { result, source } = await runCachedExtraction(cacheKey, async () => {
-      const rateLimit = consumeExtractionRateLimit(clientKey);
+      const rateLimit = consumeExtractionRateLimit(clientKey, Date.now(), { skipGlobal: capacityEnabled() });
       if (!rateLimit.allowed) {
         throw new AiUsageGuardError(rateLimit);
       }
 
       const extractor = defaultExtractor || (intelligenceEnabled() ? new IntelligenceScheduleExtractor() : new GeminiScheduleExtractor());
-      return extractor.extract({
+      return withIntelligenceClient(clientKey, () => extractor.extract({
         fileName: (file as any).name || "schedule_file",
         bytes,
         mimeType: file.type
-      });
+      }));
     });
 
     const parsedResult = ScheduleExtractionResultSchema.parse(result);
@@ -124,6 +125,10 @@ export async function POST(request: Request) {
       }
     );
   } catch (error: any) {
+    if (error instanceof CapacityError) return NextResponse.json(
+      { success: false, error: error.code === "QUEUE_FULL" ? "قائمة التحليل ممتلئة. حاول بعد قليل." : "بلغت حصة التحليل اليومية المتاحة." },
+      { status: 429, headers: { "Cache-Control": "private, no-store", "Retry-After": error.code === "QUEUE_FULL" ? "15" : "3600" } }
+    );
     console.error("Schedule extraction error:", {
       name: error instanceof Error ? error.name : "UnknownError",
       message: error instanceof Error ? error.message : "UNKNOWN"

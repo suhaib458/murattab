@@ -123,7 +123,8 @@ export function createExtractionCacheKey(bytes: Uint8Array, mimeType: string): s
 
 export function consumeExtractionRateLimit(
   clientKey: string,
-  now = Date.now()
+  now = Date.now(),
+  options: { skipGlobal?: boolean } = {}
 ): ExtractionRateLimitDecision {
   const clientLimit = readPositiveInt("AI_CLIENT_RATE_LIMIT_REQUESTS", DEFAULT_CLIENT_LIMIT);
   const clientWindowMs = readPositiveInt(
@@ -141,7 +142,7 @@ export function consumeExtractionRateLimit(
   const clientWindow = getOrResetWindow(clientWindows.get(clientKey), clientWindowMs, now);
   const currentGlobalWindow = getOrResetWindow(globalWindow, globalWindowMs, now);
 
-  if (currentGlobalWindow.count >= globalLimit) {
+  if (!options.skipGlobal && currentGlobalWindow.count >= globalLimit) {
     globalWindow = currentGlobalWindow;
     clientWindows.set(clientKey, clientWindow);
 
@@ -168,7 +169,7 @@ export function consumeExtractionRateLimit(
   }
 
   clientWindow.count += 1;
-  currentGlobalWindow.count += 1;
+  if (!options.skipGlobal) currentGlobalWindow.count += 1;
   clientWindows.set(clientKey, clientWindow);
   globalWindow = currentGlobalWindow;
 

@@ -3,8 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import { gradeStudyExam, StudyResultSchema, StudyGradingResultSchema, type StudyResult } from "@/domain/intelligence";
 import type { z } from "zod";
+import { StudyHero, StudyIcon } from "./study-visuals";
 
 export function StudyWorkbench() {
+  const upload = useRef<HTMLInputElement | null>(null);
+  const [fileName, setFileName] = useState("");
+  const [showText, setShowText] = useState(false);
+  const [textLength, setTextLength] = useState(0);
+  const [task, setTask] = useState("summary");
+  const [tool, setTool] = useState(0);
+  const [dragging, setDragging] = useState(false);
   const [result, setResult] = useState<StudyResult | null>(null);
   const [answers, setAnswers] = useState<string[]>([]);
   const [submitted, setSubmitted] = useState(false);
@@ -40,7 +48,7 @@ export function StudyWorkbench() {
     if (file instanceof File && file.size === 0) form.delete("file");
     const abort = new AbortController();
     controller.current = abort;
-    setBusy(true); setMessage("جارٍ قراءة المصدر وإعداد مواد الدراسة…");
+    setBusy(true); setMessage("جارٍ انتظار الدور وقراءة المصدر وإعداد مواد الدراسة…");
     try {
       const response = await fetch("/api/intelligence/analyze", {
         method: "POST", body: form, headers: { "x-murattab-client": "web" }, signal: abort.signal, cache: "no-store"
@@ -76,29 +84,40 @@ export function StudyWorkbench() {
     finally { controller.current = null; setBusy(false); }
   }
 
-  return <section className="settings-group study-workbench" aria-labelledby="study-heading">
-    <h2 id="study-heading">أدوات الدراسة الذكية</h2>
+  return <section className="study-workbench" aria-label="أدوات الدراسة الذكية">
+    <StudyHero />
+    <div className="study-tools" aria-label="اختر أداة الدراسة">
+      {(["تلخيص المحاضرة", "إنشاء أسئلة", "شرح مفهوم", "تحليل ملفات"] as const).map((label, index) => <button key={label} type="button" aria-pressed={tool === index} disabled={busy} onClick={() => { setTool(index); setTask(["summary", "exam", "question", "summary"][index]); if (index === 2) setShowText(true); if (index === 3) upload.current?.click(); }}><StudyIcon kind={(["document", "question", "layers", "chart"] as const)[index]} />{label}</button>)}
+    </div>
     <form ref={formElement} onSubmit={event => void analyze(event)}>
       <fieldset disabled={busy}>
-        <legend>المصدر وإعدادات الدراسة</legend>
-        <label>ملف المحاضرة أو صورة السؤال
-          <input name="file" type="file" accept=".pdf,.pptx,.docx,.txt,.png,.jpg,.jpeg,.webp" />
-        </label>
-        <p className="muted">حتى 3 ميجابايت، PDF حتى 5 صفحات، وPPTX حتى 30 سلايد. صور Office المضمّنة مدعومة، وقد يختلف تخطيط الرسوم. PDF أنسب عند أهمية التخطيط.</p>
-        <label>أو أدخل المحتوى أو السؤال
-          <textarea name="text" rows={5} maxLength={100000} />
-        </label>
-        <p className="muted">عند اختيار ملف، يُستخدم الملف كمصدر التحليل.</p>
-        <div className="study-options">
-          <label>المهمة<select name="task"><option value="summary">تلخيص المحاضرة</option><option value="exam">امتحان تفاعلي</option><option value="question">شرح سؤال</option><option value="flashcards">بطاقات مراجعة</option></select></label>
-          <label>اللغة<select name="language"><option value="ar">العربية</option><option value="en">English</option></select></label>
-          <label>تفصيل الملخّص<select name="detail"><option value="standard">متوسط</option><option value="brief">مختصر</option><option value="detailed">مفصل</option></select></label>
-          <label>الصعوبة<select name="difficulty"><option value="medium">متوسط</option><option value="easy">سهل</option><option value="hard">صعب</option></select></label>
-          <label>عدد أسئلة الامتحان<input name="count" type="number" min={1} max={30} defaultValue={10} required /></label>
+        <legend className="visually-hidden">المصدر وإعدادات الدراسة</legend>
+        <div className="study-source-grid">
+          <aside className="study-supported" aria-label="الملفات المدعومة"><h2><StudyIcon kind="folder" />الملفات المدعومة</h2><div className="study-file-types">{["PDF", "PPTX", "DOCX", "صور"].map((name, index) => <span key={name} data-format={index}><StudyIcon />{name}</span>)}</div><p>ملف واحد • حجم حتى 3MB</p><small>PDF حتى 5 صفحات، وPPTX حتى 30 سلايد. يدعم TXT وPNG وJPG وWEBP أيضًا.</small></aside>
+          <div className="study-upload" data-dragging={dragging} onDragOver={event => { event.preventDefault(); if (!busy) setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={event => { event.preventDefault(); setDragging(false); if (busy) return; if (event.dataTransfer.files.length !== 1) { setMessage("اختر ملفًا واحدًا في كل عملية تحليل."); return; } if (upload.current) { upload.current.files = event.dataTransfer.files; setFileName(event.dataTransfer.files[0].name); } }}>
+            <StudyIcon kind="upload" /><h2>ارفع ملفاتك هنا</h2><p>اسحب وأفلت الملف أو اضغط للاختيار</p>
+            <input ref={upload} tabIndex={-1} className="visually-hidden" aria-label="ملف المحاضرة أو صورة السؤال" name="file" type="file" accept=".pdf,.pptx,.docx,.txt,.png,.jpg,.jpeg,.webp" onChange={event => setFileName(event.target.files?.[0]?.name ?? "")} />
+            <button className="button" type="button" onClick={() => upload.current?.click()}><StudyIcon kind="folder" />اختيار الملفات</button>
+            {fileName && <span className="study-file-name" role="status">{fileName}<button type="button" aria-label="إزالة الملف المحدد" onClick={() => { if (upload.current) upload.current.value = ""; setFileName(""); }}>×</button></span>}
+          </div>
         </div>
-        <p>يُرسل المصدر إلى xKiro/Qwen، وقد يُرسل إلى Google عند الحاجة. يحتفظ xKiro ببيانات الاستخدام وقد يحتفظ بالطلبات الفاشلة حتى 12 ساعة للتشخيص. قد تستخدم Google المحتوى لتحسين منتجاتها.</p>
-        <label className="study-consent"><input name="consent" type="checkbox" value="true" required />أوافق على إرسال المصدر ومعالجته لدى xKiro وGoogle، وأؤكد أنني أبلغ 18 عامًا وأن لدي إذن استخدام المحتوى وموافقة الأطراف المعنية، وأنه يخلو من المعلومات الشخصية أو الحساسة أو السرية.</label>
+        <button className="study-mobile-text-toggle" type="button" aria-expanded={showText} onClick={() => setShowText(value => !value)}>أو أدخل المحتوى أو السؤال مباشرة</button>
+        <label className="study-text-source" data-expanded={showText}>أو أدخل المحتوى أو السؤال مباشرة
+          <textarea name="text" rows={4} maxLength={100000} placeholder="اكتب هنا نص المحاضرة أو السؤال الذي تريد تحليله..." onChange={event => setTextLength(event.target.value.length)} />
+          <span className="study-character-count">{textLength.toLocaleString("en")} / 100,000</span>
+        </label>
+        <div className="study-options">
+          <label><span><StudyIcon />المهمة</span><select name="task" value={task} onChange={event => { setTask(event.target.value); setTool(({ summary: 0, exam: 1, question: 2, flashcards: 3 } as Record<string, number>)[event.target.value]); }}><option value="summary">تلخيص المحاضرة</option><option value="exam">امتحان تفاعلي</option><option value="question">شرح سؤال</option><option value="flashcards">بطاقات مراجعة</option></select></label>
+          <label><span>اللغة</span><select name="language"><option value="ar">العربية</option><option value="en">English</option></select></label>
+          <label><span>تفصيل الملخّص</span><select name="detail"><option value="standard">متوسط</option><option value="brief">مختصر</option><option value="detailed">مفصل</option></select></label>
+          <label><span>الصعوبة</span><select name="difficulty"><option value="medium">متوسط</option><option value="easy">سهل</option><option value="hard">صعب</option></select></label>
+          <label><span>عدد أسئلة الامتحان</span><input name="count" type="number" min={1} max={30} defaultValue={10} required /></label>
+        </div>
+        <details className="study-privacy"><summary>الخصوصية وحدود الملفات</summary><p>ملف واحد حتى 3 ميجابايت. PDF حتى 5 صفحات وPPTX حتى 30 سلايد.</p><p>عند اختيار ملف، يُستخدم الملف كمصدر التحليل. قد يختلف تخطيط رسوم Office؛ PDF أنسب عند أهمية التخطيط.</p><p>يُرسل المصدر إلى xKiro/Qwen، وقد يُرسل إلى Google عند الحاجة. يحتفظ xKiro ببيانات الاستخدام وقد يحتفظ بالطلبات الفاشلة حتى 12 ساعة للتشخيص. قد تستخدم Google المحتوى لتحسين منتجاتها.</p></details>
+        <div className="study-submit-row">
+        <label className="study-consent"><input name="consent" type="checkbox" value="true" required /><span>أوافق على إرسال المحتوى ومعالجته<span className="study-consent-detail"> لدى xKiro وGoogle. أبلغ 18 عامًا، ولدي إذن الأطراف المعنية، والمحتوى خالٍ من البيانات الحساسة.</span></span><StudyIcon kind="shield" /></label>
         <button className="button" type="submit" disabled={!available}>إنشاء مواد الدراسة</button>
+        </div>
         {available !== true && <p role="status">{available === null ? "جارٍ التحقق من توفر أدوات الدراسة…" : "أدوات الدراسة غير متاحة في هذه البيئة حاليًا."}</p>}
       </fieldset>
       {busy && <button className="button ghost" type="button" onClick={() => controller.current?.abort()}>إلغاء المعالجة</button>}

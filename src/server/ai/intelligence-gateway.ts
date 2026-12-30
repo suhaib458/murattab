@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import { acquireCapacity, capacityEnabled, CapacityError } from "./capacity-budget";
 
 export type IntelligenceImage = { mimeType: string; data: string; label: string };
 type ProviderName = "xkiro" | "gemini";
@@ -22,19 +23,28 @@ export async function generateIntelligence<T>(input: {
   validate?: (result: T) => boolean; fetchFn?: typeof fetch; geminiModel?: string; budgetMs?: number;
 }): Promise<{ result: T; provider: ProviderName }> {
   if (!intelligenceEnabled()) throw new IntelligenceError("UNAVAILABLE");
-  if (running >= 1) throw new IntelligenceError("BUSY");
+  if (!capacityEnabled() && running >= 1) throw new IntelligenceError("BUSY");
   const primary = process.env.AI_PRIMARY_PROVIDER === "gemini" ? "gemini" : "xkiro";
   const providers: ProviderName[] = process.env.AI_FALLBACK_PROVIDER === "none" ? [primary] : [primary, primary === "xkiro" ? "gemini" : "xkiro"];
   const budgetMs = Math.min(input.budgetMs ?? 50_000, 240_000);
   const signal = AbortSignal.any([AbortSignal.timeout(budgetMs), ...(input.signal ? [input.signal] : [])]);
   running++;
+  let capacity: Awaited<ReturnType<typeof acquireCapacity>> | undefined;
   try {
-    for (const provider of providers) {
+    if (capacityEnabled()) capacity = await acquireCapacity(signal);
+    const textModels = ["qwen/qwen3.7-flash:free", "qwen/qwen3.8-max:free"];
+    const candidates = providers.flatMap(provider => {
+      if (provider !== "xkiro" || input.images?.length) return [{ provider, override: undefined as string | undefined }];
+      const preferred = process.env.XKIRO_TEXT_MODEL;
+      const extras = (process.env.XKIRO_TEXT_FALLBACK_MODELS || "").split(",").filter(model => textModels.includes(model));
+      return [...new Set([preferred && textModels.includes(preferred) ? preferred : undefined, ...extras])].map(override => ({ provider, override }));
+    });
+    for (const { provider, override } of candidates) {
       const key = provider === "xkiro" ? process.env.XKIRO_API_KEY : process.env.LECTURE_GEMINI_API_KEY || process.env.GEMINI_API_KEY;
-      const model = provider === "xkiro" ? process.env.XKIRO_MODEL || "qwen/qwen3.8-omni-flash:free" :
+      const model = provider === "xkiro" ? override || process.env.XKIRO_MODEL || "qwen/qwen3.8-omni-flash:free" :
         input.geminiModel || process.env.GEMINI_LECTURE_MODEL || process.env.GEMINI_MODEL || "gemini-3.8-flash";
       if (!key || !model) continue;
-      if (provider === "xkiro" && (model !== "qwen/qwen3.8-omni-flash:free" || (process.env.XKIRO_BASE_URL && process.env.XKIRO_BASE_URL !== "https://api.xkiro.com/v1"))) continue;
+      if (provider === "xkiro" && (!["qwen/qwen3.8-omni-flash:free", ...textModels].includes(model) || (process.env.XKIRO_BASE_URL && process.env.XKIRO_BASE_URL !== "https://api.xkiro.com/v1"))) continue;
       if (provider === "gemini" && !/^[\w.-]{1,100}$/.test(model)) continue;
       for (let attempt = 0; attempt < 2; attempt++) {
         if (signal.aborted) throw new IntelligenceError("CANCELLED");
@@ -43,6 +53,8 @@ export async function generateIntelligence<T>(input: {
         let retry = false;
         try {
           const images = input.images ?? [];
+          const reservation = Buffer.byteLength(input.system + input.text, "utf8") + images.length * 25_000 + 10_000;
+          if (capacity) await capacity.reserve(reservation);
           const url = provider === "xkiro" ? "https://api.xkiro.com/v1/chat/completions" : `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
           const body = provider === "xkiro" ? {
             model, temperature: 0.1, max_tokens: 10000, response_format: { type: "json_object" },
@@ -64,6 +76,11 @@ export async function generateIntelligence<T>(input: {
             throw new IntelligenceError("UNAVAILABLE");
           }
           const data = await response.json();
+          if (capacity) {
+            const incoming = Number(data.usage?.prompt_tokens ?? data.usageMetadata?.promptTokenCount);
+            const outgoing = Number(data.usage?.completion_tokens ?? data.usageMetadata?.candidatesTokenCount);
+            if (Number.isSafeInteger(incoming) && Number.isSafeInteger(outgoing)) await capacity.reconcile(reservation, incoming + outgoing);
+          }
           if (data.error) throw new IntelligenceError("UNAVAILABLE");
           const finish = provider === "xkiro" ? data.choices?.[0]?.finish_reason : data.candidates?.[0]?.finishReason;
           if (finish !== (provider === "xkiro" ? "stop" : "STOP")) throw new IntelligenceError("INVALID_RESPONSE");
@@ -76,6 +93,7 @@ export async function generateIntelligence<T>(input: {
           metric.outcome = "success";
           return { result: result.data, provider };
         } catch (error) {
+          if (error instanceof CapacityError) throw error;
           if (input.signal?.aborted) throw new IntelligenceError("CANCELLED");
           retry ||= error instanceof TypeError;
           if (!retry || attempt === 1 || signal.aborted) break;
@@ -88,5 +106,8 @@ export async function generateIntelligence<T>(input: {
       }
     }
     throw new IntelligenceError("UNAVAILABLE");
-  } finally { running--; }
+  } finally {
+    await capacity?.release().catch(() => undefined);
+    running--;
+  }
 }
