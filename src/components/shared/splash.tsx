@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import brandAssets from "@/generated/brand-assets.json";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const MOBILE_QUERY = "(max-width: 768px)";
@@ -71,7 +72,7 @@ export function Splash({ onDismiss }: { onDismiss: () => void }) {
           }}
           onAbort={finishMobileSplash}
         >
-          <source src="/brand/splash.mp4" type="video/mp4" media={MOBILE_QUERY} />
+          <source src={`/brand/splash.mp4?v=${brandAssets.splashVersion}`} type="video/mp4" media={MOBILE_QUERY} />
         </video>
       </div>
 

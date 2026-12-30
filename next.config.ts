@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import brandAssets from "./src/generated/brand-assets.json";
 
 const contentSecurityPolicy = [
   "default-src 'self'",
@@ -40,6 +41,11 @@ const nextConfig: NextConfig = {
       {
         source: "/(.*)",
         headers: securityHeaders
+      },
+      {
+        source: "/brand/splash.mp4",
+        has: [{ type: "query", key: "v", value: brandAssets.splashVersion }],
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }]
       },
       {
         source: "/sw.js",

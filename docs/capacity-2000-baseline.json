@@ -1,0 +1,63 @@
+{
+  "timestamp": "2026-12-30T18:07:17.591Z",
+  "environment": "local Next.js production build; warm routes; loopback network",
+  "target": {
+    "dailyStudents": 2000,
+    "dailyAiRequests": 200,
+    "assumedPagesPerJourney": 4
+  },
+  "actualTest": {
+    "journeys": 2000,
+    "concurrency": 10,
+    "pageRequests": 8000,
+    "completed": 2000,
+    "durationMs": 29268,
+    "failures": {},
+    "documentBytes": 29375469
+  },
+  "routes": {
+    "/": {
+      "requests": 2000,
+      "medianMs": 19,
+      "p95Ms": 40,
+      "p99Ms": 53
+    },
+    "/schedule": {
+      "requests": 2000,
+      "medianMs": 20,
+      "p95Ms": 40,
+      "p99Ms": 63
+    },
+    "/calendar": {
+      "requests": 2000,
+      "medianMs": 23,
+      "p95Ms": 54,
+      "p99Ms": 79
+    },
+    "/lectures": {
+      "requests": 2000,
+      "medianMs": 70,
+      "p95Ms": 127,
+      "p99Ms": 184
+    }
+  },
+  "trafficScenario": {
+    "videoBytes": 4235000,
+    "dailyVideoBytesIf2000FullUncachedDownloads": 8470000000,
+    "thirtyDayVideoBytesInSameScenario": 254100000000
+  },
+  "aiPlanning": {
+    "nominalDailyTokenBudget": 900000,
+    "targetRequests": 200,
+    "averageTokensAvailablePerRequest": 4500,
+    "includesRetriesAndFailures": true,
+    "audioTranscriptionQuota": "Separate legacy Gemini quota; not expanded by this test."
+  },
+  "passed": true,
+  "limitations": [
+    "2000 compressed synthetic HTTP journeys are not 2000 simultaneous browsers or a real daily population.",
+    "No JavaScript, assets, video, service workers, device database, AI, CDN, internet latency or provider limits are exercised by the HTTP journey loop.",
+    "The video traffic calculation is a cold-download scenario, not measured Vercel bandwidth.",
+    "No Production capacity guarantee or 200 completed AI analyses/day guarantee follows from this result."
+  ]
+}
