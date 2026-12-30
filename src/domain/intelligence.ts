@@ -13,13 +13,17 @@ export const StudyQuestionSchema = z.object({
   topic: z.string().min(1).max(200),
   question: z.string().min(1).max(2000),
   choices: z.array(z.string().min(1).max(1000)).max(10),
-  answer: z.string().min(1).max(2000),
+  answer: z.string().trim().min(1).max(2000),
   explanation: z.string().min(1).max(3000),
   source: z.string().max(200)
 }).strict().superRefine((item, ctx) => {
   if (["multiple_choice", "true_false", "matching"].includes(item.type) &&
     (item.choices.length < 2 || !item.choices.includes(item.answer) || new Set(item.choices).size !== item.choices.length)) {
     ctx.addIssue({ code: "custom", message: "Answer must match a unique choice." });
+  }
+  if ((item.type === "true_false" && item.choices.length !== 2) ||
+    (["fill_blank", "short_answer"].includes(item.type) && item.choices.length !== 0)) {
+    ctx.addIssue({ code: "custom", message: "Choices do not match the question type." });
   }
 });
 export const StudyResultSchema = z.object({

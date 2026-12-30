@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { gradeStudyExam, StudyResultSchema, StudyGradingResultSchema, type StudyResult } from "@/domain/intelligence";
+import { STUDY_MAX_SLIDES, STUDY_MAX_IMAGES } from "@/domain/study-limits";
 import type { z } from "zod";
 import { StudyHero, StudyIcon } from "./study-visuals";
 
@@ -93,7 +94,7 @@ export function StudyWorkbench() {
       <fieldset disabled={busy}>
         <legend className="visually-hidden">المصدر وإعدادات الدراسة</legend>
         <div className="study-source-grid">
-          <aside className="study-supported" aria-label="الملفات المدعومة"><h2><StudyIcon kind="folder" />الملفات المدعومة</h2><div className="study-file-types">{["PDF", "PPTX", "DOCX", "صور"].map((name, index) => <span key={name} data-format={index}><StudyIcon />{name}</span>)}</div><p>ملف واحد • حجم حتى 3MB</p><small>PDF حتى 5 صفحات، وPPTX حتى 30 سلايد. يدعم TXT وPNG وJPG وWEBP أيضًا.</small></aside>
+          <aside className="study-supported" aria-label="الملفات المدعومة"><h2><StudyIcon kind="folder" />الملفات المدعومة</h2><div className="study-file-types">{["PDF", "PPTX", "DOCX", "صور"].map((name, index) => <span key={name} data-format={index}><StudyIcon />{name}</span>)}</div><p>ملف واحد • حجم حتى 3MB</p><small>PDF حتى 5 صفحات، وPPTX حتى {STUDY_MAX_SLIDES} سلايد. حتى {STUDY_MAX_IMAGES} صورة ومجموع 16 ميجابكسل. يدعم TXT وPNG وJPG وWEBP أيضًا.</small></aside>
           <div className="study-upload" data-dragging={dragging} onDragOver={event => { event.preventDefault(); if (!busy) setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={event => { event.preventDefault(); setDragging(false); if (busy) return; if (event.dataTransfer.files.length !== 1) { setMessage("اختر ملفًا واحدًا في كل عملية تحليل."); return; } if (upload.current) { upload.current.files = event.dataTransfer.files; setFileName(event.dataTransfer.files[0].name); } }}>
             <StudyIcon kind="upload" /><h2>ارفع ملفاتك هنا</h2><p>اسحب وأفلت الملف أو اضغط للاختيار</p>
             <input ref={upload} tabIndex={-1} className="visually-hidden" aria-label="ملف المحاضرة أو صورة السؤال" name="file" type="file" accept=".pdf,.pptx,.docx,.txt,.png,.jpg,.jpeg,.webp" onChange={event => setFileName(event.target.files?.[0]?.name ?? "")} />
@@ -113,7 +114,7 @@ export function StudyWorkbench() {
           <label><span>الصعوبة</span><select name="difficulty"><option value="medium">متوسط</option><option value="easy">سهل</option><option value="hard">صعب</option></select></label>
           <label><span>عدد أسئلة الامتحان</span><input name="count" type="number" min={1} max={30} defaultValue={10} required /></label>
         </div>
-        <details className="study-privacy"><summary>الخصوصية وحدود الملفات</summary><p>ملف واحد حتى 3 ميجابايت. PDF حتى 5 صفحات وPPTX حتى 30 سلايد.</p><p>عند اختيار ملف، يُستخدم الملف كمصدر التحليل. قد يختلف تخطيط رسوم Office؛ PDF أنسب عند أهمية التخطيط.</p><p>يُرسل المصدر إلى xKiro/Qwen، وقد يُرسل إلى Google عند الحاجة. يحتفظ xKiro ببيانات الاستخدام وقد يحتفظ بالطلبات الفاشلة حتى 12 ساعة للتشخيص. قد تستخدم Google المحتوى لتحسين منتجاتها.</p></details>
+        <details className="study-privacy"><summary>الخصوصية وحدود الملفات</summary><p>ملف واحد حتى 3 ميجابايت. PDF حتى 5 صفحات وPPTX حتى {STUDY_MAX_SLIDES} سلايد.</p><p>عند اختيار ملف، يُستخدم الملف كمصدر التحليل. قد يختلف تخطيط رسوم Office؛ PDF أنسب عند أهمية التخطيط.</p><p>يُرسل المصدر إلى xKiro/Qwen، وقد يُرسل إلى Google عند الحاجة. يحتفظ xKiro ببيانات الاستخدام وقد يحتفظ بالطلبات الفاشلة حتى 12 ساعة للتشخيص. قد تستخدم Google المحتوى لتحسين منتجاتها.</p></details>
         <div className="study-submit-row">
         <label className="study-consent"><input name="consent" type="checkbox" value="true" required /><span>أوافق على إرسال المحتوى ومعالجته<span className="study-consent-detail"> لدى xKiro وGoogle. أبلغ 18 عامًا، ولدي إذن الأطراف المعنية، والمحتوى خالٍ من البيانات الحساسة.</span></span><StudyIcon kind="shield" /></label>
         <button className="button" type="submit" disabled={!available}>إنشاء مواد الدراسة</button>
