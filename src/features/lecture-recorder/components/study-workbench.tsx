@@ -91,6 +91,7 @@ export function StudyWorkbench() {
       {(["تلخيص المحاضرة", "إنشاء أسئلة", "شرح مفهوم", "تحليل ملفات"] as const).map((label, index) => <button key={label} type="button" aria-pressed={tool === index} disabled={busy} onClick={() => { setTool(index); setTask(["summary", "exam", "question", "summary"][index]); if (index === 2) setShowText(true); if (index === 3) upload.current?.click(); }}><StudyIcon kind={(["document", "question", "layers", "chart"] as const)[index]} />{label}</button>)}
     </div>
     <form ref={formElement} onSubmit={event => void analyze(event)}>
+      <input type="hidden" name="providerConsent" value="groq-v1" />
       <fieldset disabled={busy}>
         <legend className="visually-hidden">المصدر وإعدادات الدراسة</legend>
         <div className="study-source-grid">
@@ -114,9 +115,9 @@ export function StudyWorkbench() {
           <label><span>الصعوبة</span><select name="difficulty"><option value="medium">متوسط</option><option value="easy">سهل</option><option value="hard">صعب</option></select></label>
           <label><span>عدد أسئلة الامتحان</span><input name="count" type="number" min={1} max={30} defaultValue={10} required /></label>
         </div>
-        <details className="study-privacy"><summary>الخصوصية وحدود الملفات</summary><p>ملف واحد حتى 3 ميجابايت. PDF حتى 5 صفحات وPPTX حتى {STUDY_MAX_SLIDES} سلايد.</p><p>عند اختيار ملف، يُستخدم الملف كمصدر التحليل. قد يختلف تخطيط رسوم Office؛ PDF أنسب عند أهمية التخطيط.</p><p>يُرسل المصدر إلى xKiro/Qwen، وقد يُرسل إلى Google عند الحاجة. يحتفظ xKiro ببيانات الاستخدام وقد يحتفظ بالطلبات الفاشلة حتى 12 ساعة للتشخيص. قد تستخدم Google المحتوى لتحسين منتجاتها.</p></details>
+        <details className="study-privacy"><summary>الخصوصية وحدود الملفات</summary><p>ملف واحد حتى 3 ميجابايت. PDF حتى 5 صفحات وPPTX حتى {STUDY_MAX_SLIDES} سلايد.</p><p>عند اختيار ملف، يُستخدم الملف كمصدر التحليل. قد يختلف تخطيط رسوم Office؛ PDF أنسب عند أهمية التخطيط.</p><p>يُرسل المصدر إلى xKiro/Qwen، وقد يُرسل إلى Google عند الحاجة، أو إلى Groq للنصوص المناسبة. يحتفظ Groq ببيانات الاستخدام، وقد يحتفظ بالمحتوى حتى 30 يومًا لمعالجة الأعطال أو إساءة الاستخدام. يحتفظ xKiro ببيانات الاستخدام وقد يحتفظ بالطلبات الفاشلة حتى 12 ساعة للتشخيص. قد تستخدم Google المحتوى لتحسين منتجاتها.</p></details>
         <div className="study-submit-row">
-        <label className="study-consent"><input name="consent" type="checkbox" value="true" required /><span>أوافق على إرسال المحتوى ومعالجته<span className="study-consent-detail"> لدى xKiro وGoogle. أبلغ 18 عامًا، ولدي إذن الأطراف المعنية، والمحتوى خالٍ من البيانات الحساسة.</span></span><StudyIcon kind="shield" /></label>
+        <label className="study-consent"><input name="consent" type="checkbox" value="true" required /><span>أوافق على إرسال المحتوى ومعالجته<span className="study-consent-detail"> لدى xKiro وGoogle وGroq. أبلغ 18 عامًا، ولدي إذن الأطراف المعنية، والمحتوى خالٍ من البيانات الحساسة.</span></span><StudyIcon kind="shield" /></label>
         <button className="button" type="submit" disabled={!available}>إنشاء مواد الدراسة</button>
         </div>
         {available !== true && <p role="status">{available === null ? "جارٍ التحقق من توفر أدوات الدراسة…" : "أدوات الدراسة غير متاحة في هذه البيئة حاليًا."}</p>}

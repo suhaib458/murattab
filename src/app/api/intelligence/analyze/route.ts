@@ -1,7 +1,7 @@
 import { capacityEnabled, CapacityError, withIntelligenceClient } from "@/server/ai/capacity-budget";
 import { StudyOptionsSchema, StudyGradingInputSchema } from "@/domain/intelligence";
 import { STUDY_MAX_SLIDES, STUDY_MAX_IMAGES } from "@/domain/study-limits";
-import { intelligenceEnabled, IntelligenceError } from "@/server/ai/intelligence-gateway";
+import { intelligenceEnabled, groqEnabled, IntelligenceError } from "@/server/ai/intelligence-gateway";
 import { readStudyDocument, type StudySource } from "@/server/ai/study-documents";
 import { analyzeStudySource, gradeStudyAnswers } from "@/server/ai/study-service";
 import { consumeExtractionRateLimit, createAnonymousClientKey } from "@/server/ai/usage-guard";
@@ -16,7 +16,7 @@ function available() {
     Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
 }
 export function GET() {
-  return Response.json({ enabled: intelligenceEnabled(), capacity: capacityEnabled(), available: available(), maxBytes: 3_000_000, maxPdfPages: 5, maxSlides: STUDY_MAX_SLIDES, maxImages: STUDY_MAX_IMAGES }, { headers: noStore });
+  return Response.json({ enabled: intelligenceEnabled(), capacity: capacityEnabled(), groq: groqEnabled(), available: available(), maxBytes: 3_000_000, maxPdfPages: 5, maxSlides: STUDY_MAX_SLIDES, maxImages: STUDY_MAX_IMAGES }, { headers: noStore });
 }
 export async function POST(request: Request) {
   const origin = request.headers.get("origin");
@@ -66,9 +66,9 @@ export async function POST(request: Request) {
       let grading;
       try { grading = StudyGradingInputSchema.safeParse(JSON.parse(String(form.get("grading")))); } catch { return fail("إجابات التقييم غير صالحة.", 400); }
       if (!grading.success) return fail("إجابات التقييم غير صالحة.", 400);
-      return Response.json(await withIntelligenceClient(createAnonymousClientKey(request), () => gradeStudyAnswers(source, grading.data, options.data.language, request.signal)), { headers: noStore });
+      return Response.json(await withIntelligenceClient(createAnonymousClientKey(request), () => gradeStudyAnswers(source, grading.data, options.data.language, request.signal, form.get("providerConsent") === "groq-v1")), { headers: noStore });
     }
-    const output = await withIntelligenceClient(createAnonymousClientKey(request), () => analyzeStudySource(source, options.data, request.signal));
+    const output = await withIntelligenceClient(createAnonymousClientKey(request), () => analyzeStudySource(source, options.data, request.signal, form.get("providerConsent") === "groq-v1"));
     output.result.limitations = [...source.limitations, ...output.result.limitations].slice(0, 15);
     return Response.json(output, { headers: noStore });
   } catch (error) {

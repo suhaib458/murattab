@@ -4,6 +4,7 @@ const reserve = vi.hoisted(() => vi.fn());
 vi.mock("@/server/ai/study-service", () => ({ analyzeStudySource: analyze }));
 vi.mock("@/server/push/supabase-rest", () => ({ supabaseRest: reserve }));
 import { GET, POST } from "@/app/api/intelligence/analyze/route";
+import { resetAiUsageGuardForTests } from "@/server/ai/usage-guard";
 
 function request(form: FormData, origin = "https://example.test") {
   return new Request("https://example.test/api/intelligence/analyze", {
@@ -11,6 +12,7 @@ function request(form: FormData, origin = "https://example.test") {
   });
 }
 beforeEach(() => {
+  resetAiUsageGuardForTests();
   vi.stubEnv("MURATTAB_INTELLIGENCE_ENABLED", "true");
   vi.stubEnv("XKIRO_API_KEY", "test-only");
   vi.stubEnv("SUPABASE_URL", "https://example.test");
@@ -20,6 +22,19 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllEnvs());
 describe("Study endpoint", () => {
+  it("keeps old clients on existing providers until the updated consent is submitted", async () => {
+    analyze.mockResolvedValue({ result: { limitations: [] }, provider: "xkiro" });
+    const form = new FormData();
+    Object.entries({ consent: "true", task: "summary", language: "ar", detail: "brief", difficulty: "easy", count: "5", text: "Synthetic source" }).forEach(([key, value]) => form.set(key, value));
+    expect((await POST(request(form))).status).toBe(200);
+    expect(analyze.mock.calls[0][3]).toBe(false);
+    form.set("providerConsent", "groq-v1");
+    expect((await POST(request(form))).status).toBe(200);
+    expect(analyze.mock.calls[1][3]).toBe(true);
+    form.delete("consent");
+    expect((await POST(request(form))).status).toBe(400);
+    expect(analyze).toHaveBeenCalledTimes(2);
+  });
   it("fails closed without the flag or quota service", async () => {
     vi.stubEnv("MURATTAB_INTELLIGENCE_ENABLED", "false");
     expect((await GET().json()).available).toBe(false);

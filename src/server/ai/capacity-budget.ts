@@ -10,12 +10,12 @@ export class CapacityError extends Error {
 }
 
 /** Only anonymous hashes, token counters and short-lived tickets enter the database. */
-export async function acquireCapacity(signal: AbortSignal) {
+export async function acquireCapacity(signal: AbortSignal, pool: "shared" | "groq" = "shared") {
   const ticket = randomUUID();
   const client = clients.getStore() || createHash("sha256").update("internal-intelligence-job").digest("hex");
   let reserved = 0;
   let charged = 0;
-  const call = (action: string, tokens = 0, currentSignal = signal) => supabaseRest<number>("rpc/intelligence_capacity", {
+  const call = (action: string, tokens = 0, currentSignal = signal) => supabaseRest<number>(pool === "groq" ? "rpc/groq_capacity" : "rpc/intelligence_capacity", {
     method: "POST", body: JSON.stringify({ p_action: action, p_ticket: ticket, p_client: client, p_tokens: tokens }),
     signal: AbortSignal.any([currentSignal, AbortSignal.timeout(4000)])
   });
@@ -28,6 +28,7 @@ export async function acquireCapacity(signal: AbortSignal) {
       signal.throwIfAborted();
       const state = await call("acquire");
       if (state === 0) break;
+      if (pool === "groq") throw new CapacityError("QUEUE_FULL");
       if (state !== 1) throw new CapacityError("QUEUE_FULL");
       await new Promise<void>((resolve, reject) => {
         const cleanup = () => signal.removeEventListener("abort", abort);
