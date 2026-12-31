@@ -70,4 +70,3 @@ end;
 $$;
 revoke all on function public.groq_capacity(text, uuid, text, integer) from public, anon, authenticated;
 grant execute on function public.groq_capacity(text, uuid, text, integer) to service_role;
-
