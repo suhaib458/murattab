@@ -2,13 +2,16 @@ import type { z } from "zod";
 import { acquireCapacity, capacityEnabled, CapacityError } from "./capacity-budget";
 
 export type IntelligenceImage = { mimeType: string; data: string; label: string; width?: number; height?: number };
-type ProviderName = "xkiro" | "gemini";
+type ProviderName = "xkiro" | "gemini" | "groq";
 type Usage = { provider: ProviderName; model: string; durationMs: number; inputTokens: number | null; outputTokens: number | null; totalTokens: number | null; outcome: "success" | "failed" };
 const usage: Usage[] = [];
 let running = 0;
 
 export function intelligenceEnabled() {
   return process.env.MURATTAB_INTELLIGENCE_ENABLED === "true";
+}
+export function groqEnabled() {
+  return process.env.MURATTAB_GROQ_ENABLED === "true" && Boolean(process.env.GROQ_API_KEY) && capacityEnabled();
 }
 export function intelligenceUsage() {
   return usage.map(entry => ({ ...entry }));
@@ -32,11 +35,13 @@ export async function generateIntelligence<T>(input: {
   system: string; text: string; images?: IntelligenceImage[]; schema: z.ZodType<T>; signal?: AbortSignal;
   validate?: (result: T) => boolean; fetchFn?: typeof fetch; geminiModel?: string; budgetMs?: number;
   repairInvalidResponse?: boolean; maxOutputTokens?: number;
+  allowGroq?: boolean;
 }): Promise<{ result: T; provider: ProviderName }> {
   if (!intelligenceEnabled()) throw new IntelligenceError("UNAVAILABLE");
   if (!capacityEnabled() && running >= 1) throw new IntelligenceError("BUSY");
   const primary = process.env.AI_PRIMARY_PROVIDER === "gemini" ? "gemini" : "xkiro";
   const providers: ProviderName[] = process.env.AI_FALLBACK_PROVIDER === "none" ? [primary] : [primary, primary === "xkiro" ? "gemini" : "xkiro"];
+  if (input.allowGroq && groqEnabled() && !input.images?.length) providers.unshift("groq");
   const budgetMs = Math.min(input.budgetMs ?? 50_000, 240_000);
   const signal = AbortSignal.any([AbortSignal.timeout(budgetMs), ...(input.signal ? [input.signal] : [])]);
   running++;
@@ -50,8 +55,8 @@ export async function generateIntelligence<T>(input: {
     });
     for (const { provider, override } of candidates) {
       let feedback = "";
-      const key = provider === "xkiro" ? process.env.XKIRO_API_KEY : process.env.LECTURE_GEMINI_API_KEY || process.env.GEMINI_API_KEY;
-      const model = provider === "xkiro" ? override || process.env.XKIRO_MODEL || "qwen/qwen3.8-omni-flash:free" :
+      const key = provider === "groq" ? process.env.GROQ_API_KEY : provider === "xkiro" ? process.env.XKIRO_API_KEY : process.env.LECTURE_GEMINI_API_KEY || process.env.GEMINI_API_KEY;
+      const model = provider === "groq" ? "openai/gpt-oss-120b" : provider === "xkiro" ? override || process.env.XKIRO_MODEL || "qwen/qwen3.8-omni-flash:free" :
         input.geminiModel || process.env.GEMINI_LECTURE_MODEL || process.env.GEMINI_MODEL || "gemini-3.8-flash";
       if (!key || !model) continue;
       if (provider === "xkiro" && (!["qwen/qwen3.8-omni-flash:free", ...textModels].includes(model) || (process.env.XKIRO_BASE_URL && process.env.XKIRO_BASE_URL !== "https://api.xkiro.com/v1"))) continue;
@@ -65,13 +70,15 @@ export async function generateIntelligence<T>(input: {
         try {
           const images = input.images ?? [];
           const system = input.system + feedback;
-          const outputTokens = Math.min(10000, Math.max(1000, Math.floor(input.maxOutputTokens ?? 10000)));
+          const outputTokens = Math.min(provider === "groq" ? 4000 : 10000, Math.max(1000, Math.floor(input.maxOutputTokens ?? 10000)));
           const reservation = estimateIntelligenceReservation(system, input.text, images, outputTokens);
-          if (capacityEnabled()) capacity = await acquireCapacity(signal);
+          // Skip large requests rather than trim the source to Groq's free TPM allowance.
+          if (provider === "groq" && reservation > 7000) break;
+          if (capacityEnabled()) capacity = await acquireCapacity(signal, provider === "groq" ? "groq" : "shared");
           if (capacity) await capacity.reserve(reservation);
-          const url = provider === "xkiro" ? "https://api.xkiro.com/v1/chat/completions" : `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-          const body = provider === "xkiro" ? {
-            model, temperature: 0.1, max_tokens: outputTokens, response_format: { type: "json_object" },
+          const url = provider === "groq" ? "https://api.groq.com/openai/v1/chat/completions" : provider === "xkiro" ? "https://api.xkiro.com/v1/chat/completions" : `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+          const body = provider !== "gemini" ? {
+            model, temperature: 0.1, ...(provider === "groq" ? { max_completion_tokens: outputTokens } : { max_tokens: outputTokens }), response_format: { type: "json_object" },
             messages: [{ role: "system", content: system }, { role: "user", content: [
               { type: "text", text: input.text },
               ...images.flatMap(image => [{ type: "text", text: image.label }, { type: "image_url", image_url: { url: `data:${image.mimeType};base64,${image.data}` } }])
@@ -82,7 +89,7 @@ export async function generateIntelligence<T>(input: {
             generationConfig: { temperature: 0.1, maxOutputTokens: outputTokens, responseMimeType: "application/json" }
           };
           const response = await (input.fetchFn ?? fetch)(url, {
-            method: "POST", headers: provider === "xkiro" ? { "Content-Type": "application/json", Authorization: `Bearer ${key}` } : { "Content-Type": "application/json", "x-goog-api-key": key },
+            method: "POST", headers: provider !== "gemini" ? { "Content-Type": "application/json", Authorization: `Bearer ${key}` } : { "Content-Type": "application/json", "x-goog-api-key": key },
             body: JSON.stringify(body), cache: "no-store", signal: AbortSignal.any([signal, AbortSignal.timeout(Math.min(budgetMs * .7, 150_000))])
           });
           if (!response.ok) {
@@ -102,14 +109,14 @@ export async function generateIntelligence<T>(input: {
             if (capacity) await capacity.reconcile(reservation, metric.totalTokens!);
           }
           if (data.error) throw new IntelligenceError("UNAVAILABLE");
-          const finish = provider === "xkiro" ? data.choices?.[0]?.finish_reason : data.candidates?.[0]?.finishReason;
-          if (finish !== (provider === "xkiro" ? "stop" : "STOP")) {
+          const finish = provider !== "gemini" ? data.choices?.[0]?.finish_reason : data.candidates?.[0]?.finishReason;
+          if (finish !== (provider !== "gemini" ? "stop" : "STOP")) {
             feedback = "\nThe previous result was incomplete. Regenerate a concise, COMPLETE JSON result within the output limit. Follow the requested limits for sections, questions and cards; keep explanations short.";
             // Safety refusals must not be re-prompted as repairs.
             if (finish === "length" || finish === "MAX_TOKENS") throw new IntelligenceError("INVALID_RESPONSE");
             throw new IntelligenceError("UNAVAILABLE");
           }
-          const text = provider === "xkiro" ? data.choices?.[0]?.message?.content : data.candidates?.[0]?.content?.parts?.filter((part: { thought?: boolean }) => !part.thought).map((part: { text?: string }) => part.text ?? "").join("");
+          const text = provider !== "gemini" ? data.choices?.[0]?.message?.content : data.candidates?.[0]?.content?.parts?.filter((part: { thought?: boolean }) => !part.thought).map((part: { text?: string }) => part.text ?? "").join("");
           if (typeof text !== "string" || text.length > 180_000) throw new IntelligenceError("INVALID_RESPONSE");
           let json: unknown;
           try { json = JSON.parse(text.replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "")); }
@@ -124,7 +131,7 @@ export async function generateIntelligence<T>(input: {
           metric.outcome = "success";
           return { result: result.data, provider };
         } catch (error) {
-          if (error instanceof CapacityError) throw error;
+          if (error instanceof CapacityError) { if (provider === "groq") break; throw error; }
           if (input.signal?.aborted) throw new IntelligenceError("CANCELLED");
           retry ||= input.repairInvalidResponse === true && error instanceof IntelligenceError && error.code === "INVALID_RESPONSE";
           retry ||= error instanceof TypeError;
